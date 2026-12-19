@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f766e">
+<title>پیام‌یار</title>
+<style>
+  :root {
+    --bg: #f4f5f7; --panel: #ffffff; --text: #16181d; --muted: #6b7280; --line: #e5e7eb;
+    --accent: #0f766e; --accent-ink: #ffffff;
+    --wa: #16a34a; --rb: #7c3aed;
+    --in: #ffffff; --out: #d9f3ec; --danger: #dc2626; --warn: #d97706;
+    --shadow: 0 1px 2px rgba(0,0,0,.06), 0 4px 16px rgba(0,0,0,.06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0e1013; --panel: #171a1f; --text: #e8eaed; --muted: #9aa0a6; --line: #2a2f36;
+      --accent: #2dd4bf; --accent-ink: #062b27;
+      --wa: #4ade80; --rb: #a78bfa;
+      --in: #1f242b; --out: #12352f; --shadow: none;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: var(--bg); color: var(--text);
+    font: 15px/1.6 system-ui, "Vazirmatn", "Noto Sans Arabic", Tahoma, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button, input, textarea, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  .app { display: flex; flex-direction: column; height: 100%; max-width: 760px; margin: 0 auto; background: var(--panel); }
+  @media (min-width: 761px) { .app { border-inline: 1px solid var(--line); } }
+
+  header {
+    display: flex; align-items: center; gap: 10px; padding: 10px 16px;
+    padding-top: max(10px, env(safe-area-inset-top));
+    border-bottom: 1px solid var(--line); background: var(--panel); position: sticky; top: 0; z-index: 2;
+  }
+  header h1 { font-size: 18px; margin: 0; flex: 1; font-weight: 700; }
+  .icon-btn { border: 0; background: transparent; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; }
+  .icon-btn:active { background: var(--line); }
+  .icon-btn svg { width: 22px; height: 22px; }
+
+  .status { display: flex; gap: 8px; font-size: 12px; color: var(--muted); }
+  .pill { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border-radius: 99px; border: 1px solid var(--line); white-space: nowrap; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+  .dot.online { background: var(--wa); }
+  .dot.warn { background: var(--warn); }
+  .dot.bad { background: var(--danger); }
+
+  .toolbar { padding: 10px 16px; display: flex; flex-direction: column; gap: 10px; border-bottom: 1px solid var(--line); }
+  .tabs { display: flex; gap: 6px; }
+  .tab { flex: 1; border: 1px solid var(--line); background: transparent; border-radius: 10px; padding: 7px 4px; font-size: 14px; }
+  .tab[aria-selected="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+  .search { width: 100%; border: 1px solid var(--line); background: var(--bg); border-radius: 10px; padding: 8px 12px; outline: none; }
+  .search:focus { border-color: var(--accent); }
+
+  .list { flex: 1; overflow-y: auto; }
+  .chat-row { display: flex; gap: 12px; align-items: center; width: 100%; padding: 12px 16px; border: 0; background: transparent; text-align: right; border-bottom: 1px solid var(--line); }
+  .chat-row:active { background: var(--bg); }
+  .avatar { position: relative; flex: none; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 18px; }
+  .avatar .badge-p { position: absolute; bottom: -2px; left: -2px; width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--panel); font-size: 9px; display: grid; place-items: center; color: #fff; font-weight: 800; }
+  .wa-bg { background: var(--wa); } .rb-bg { background: var(--rb); }
+  .chat-main { flex: 1; min-width: 0; }
+  .chat-top { display: flex; justify-content: space-between; gap: 8px; }
+  .chat-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .chat-time { font-size: 12px; color: var(--muted); flex: none; }
+  .chat-bottom { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+  .chat-last { color: var(--muted); font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .unread { flex: none; min-width: 22px; height: 22px; padding: 0 7px; border-radius: 99px; background: var(--accent); color: var(--accent-ink); font-size: 12px; font-weight: 700; display: grid; place-items: center; }
+  .empty { padding: 48px 24px; text-align: center; color: var(--muted); }
+
+  .fab { position: fixed; bottom: max(20px, env(safe-area-inset-bottom)); left: max(20px, calc(50% - 360px)); width: 56px; height: 56px; border-radius: 18px; border: 0; background: var(--accent); color: var(--accent-ink); box-shadow: 0 6px 20px rgba(0,0,0,.2); display: grid; place-items: center; }
+  .fab svg { width: 26px; height: 26px; }
+
+  /* صفحه‌ی گفتگو */
+  .view { position: fixed; inset: 0; display: none; flex-direction: column; background: var(--bg); z-index: 5; max-width: 760px; margin: 0 auto; }
+  .view.open { display: flex; }
+  .view header { gap: 6px; padding-inline: 8px 16px; }
+  .view .title { flex: 1; min-width: 0; }
+  .view .title b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .view .title small { color: var(--muted); font-size: 12px; }
+  .messages { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 6px; }
+  .bubble { max-width: 82%; padding: 7px 11px 4px; border-radius: 14px; background: var(--in); box-shadow: var(--shadow); white-space: pre-wrap; word-wrap: break-word; align-self: flex-start; border-start-start-radius: 4px; }
+  .bubble.out { background: var(--out); align-self: flex-end; border-start-start-radius: 14px; border-start-end-radius: 4px; }
+  .bubble .who { font-size: 12px; font-weight: 700; color: var(--accent); }
+  .bubble .meta { font-size: 11px; color: var(--muted); text-align: left; margin-top: 2px; }
+  .day { align-self: center; font-size: 12px; color: var(--muted); background: var(--panel); padding: 2px 10px; border-radius: 99px; margin: 6px 0; }
+  .composer { display: flex; gap: 8px; padding: 8px; padding-bottom: max(8px, env(safe-area-inset-bottom)); background: var(--panel); border-top: 1px solid var(--line); align-items: flex-end; }
+  .composer textarea { flex: 1; resize: none; border: 1px solid var(--line); background: var(--bg); border-radius: 18px; padding: 9px 14px; max-height: 140px; outline: none; }
+  .composer textarea:focus { border-color: var(--accent); }
+  .send { flex: none; width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; }
+  .send:disabled { opacity: .5; }
+  .send svg { width: 20px; height: 20px; transform: scaleX(-1); }
+
+  /* پنجره‌ها */
+  dialog { border: 0; border-radius: 18px; padding: 0; width: min(92vw, 460px); background: var(--panel); color: var(--text); box-shadow: 0 20px 60px rgba(0,0,0,.3); }
+  dialog::backdrop { background: rgba(0,0,0,.45); }
+  .dlg { padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+  .dlg h2 { margin: 0; font-size: 17px; }
+  .dlg h3 { margin: 6px 0 0; font-size: 15px; }
+  .dlg p { margin: 0; color: var(--muted); font-size: 14px; }
+  .field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
+  .field input, .field textarea, .field select { border: 1px solid var(--line); background: var(--bg); border-radius: 10px; padding: 9px 12px; outline: none; color: var(--text); font-size: 15px; }
+  .row { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+  .btn { border: 1px solid var(--line); background: transparent; border-radius: 10px; padding: 8px 16px; }
+  .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+  .btn.danger { color: var(--danger); }
+  .code { font: 700 26px/1.4 ui-monospace, monospace; letter-spacing: 3px; text-align: center; direction: ltr; padding: 10px; border-radius: 12px; background: var(--bg); user-select: all; }
+  .box { border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+  code { direction: ltr; unicode-bidi: embed; background: var(--bg); padding: 1px 6px; border-radius: 6px; font-size: 13px; }
+  .check { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+  .toast { position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%); background: #111; color: #fff; padding: 9px 16px; border-radius: 10px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 20; max-width: 90vw; }
+  .toast.show { opacity: 1; }
+  .banner { margin: 10px 16px 0; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--warn) 14%, transparent); font-size: 13px; display: none; }
+  .banner.show { display: block; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>پیام‌یار</h1>
+    <div class="status">
+      <span class="pill"><span class="dot" id="dot-wa"></span>واتس‌اپ</span>
+      <span class="pill"><span class="dot" id="dot-rb"></span>روبیکا</span>
+    </div>
+    <button class="icon-btn" id="open-settings" aria-label="تنظیمات">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+    </button>
+  </header>
+  <div class="banner" id="banner"></div>
+  <div class="toolbar">
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" data-f="all" aria-selected="true">همه</button>
+      <button class="tab" role="tab" data-f="whatsapp" aria-selected="false">واتس‌اپ</button>
+      <button class="tab" role="tab" data-f="rubika" aria-selected="false">روبیکا</button>
+      <button class="tab" role="tab" data-f="unread" aria-selected="false">نخوانده</button>
+    </div>
+    <input class="search" id="search" type="search" placeholder="جستجوی نام یا متن...">
+  </div>
+  <div class="list" id="list"></div>
+</div>
+
+<button class="fab" id="new-msg" aria-label="پیام جدید">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+</button>
+
+<section class="view" id="view">
+  <header>
+    <button class="icon-btn" id="back" aria-label="بازگشت">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
+    </button>
+    <div class="avatar" id="v-avatar" style="width:38px;height:38px;font-size:15px"></div>
+    <div class="title"><b id="v-name"></b><small id="v-sub"></small></div>
+    <button class="icon-btn" id="mark-read" aria-label="علامت خوانده‌شده" title="علامت خوانده‌شده">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12l5 5L18 6M12 17l1 1 9-11"/></svg>
+    </button>
+  </header>
+  <div class="messages" id="messages"></div>
+  <form class="composer" id="composer">
+    <textarea id="text" rows="1" placeholder="پیام..." autocomplete="off"></textarea>
+    <button class="send" id="send" aria-label="ارسال">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3.4 20.4l17.4-7.5a1 1 0 0 0 0-1.8L3.4 3.6a.9.9 0 0 0-1.3 1L4 11l9 1-9 1-1.9 6.4a.9.9 0 0 0 1.3 1z"/></svg>
+    </button>
+  </form>
+</section>
+
+<dialog id="dlg-new">
+  <form class="dlg" id="new-form" method="dialog">
+    <h2>پیام جدید</h2>
+    <label class="field">پیام‌رسان
+      <select id="n-platform"><option value="whatsapp">واتس‌اپ</option><option value="rubika">روبیکا</option></select>
+    </label>
+    <label class="field"><span id="n-to-label">شماره‌ی گیرنده</span>
+      <input id="n-to" dir="ltr" required placeholder="09121234567">
+    </label>
+    <label class="field">متن
+      <textarea id="n-text" rows="3" required></textarea>
+    </label>
+    <div class="row">
+      <button class="btn" value="cancel" formnovalidate>انصراف</button>
+      <button class="btn primary" id="n-send" value="send">ارسال</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-settings">
+  <div class="dlg">
+    <h2>تنظیمات</h2>
+    <div class="box">
+      <h3>واتس‌اپ</h3>
+      <p id="s-wa-status"></p>
+      <div id="s-wa-pair">
+        <label class="field">شماره‌ی همین واتس‌اپ
+          <input id="s-phone" dir="ltr" placeholder="09121234567" inputmode="tel">
+        </label>
+        <div class="row" style="margin-top:8px"><button class="btn primary" id="s-pair">گرفتن کد اتصال</button></div>
+      </div>
+      <div id="s-code-box" style="display:none">
+        <div class="code" id="s-code"></div>
+        <p>واتس‌اپ ← سه‌نقطه ← <b>Linked devices</b> ← <b>Link a device</b> ← پایین صفحه <b>Link with phone number instead</b> و این کد را وارد کنید.</p>
+      </div>
+      <div class="row" id="s-wa-online" style="display:none"><button class="btn danger" id="s-logout">خروج از واتس‌اپ</button></div>
+    </div>
+    <div class="box">
+      <h3>روبیکا</h3>
+      <p id="s-rb-status"></p>
+      <p id="s-rb-help">برای ورود، در Termux یک جلسه‌ی جدید باز کنید (از منوی کناری ← New session) و بزنید:<br><code>cd ~/Test/payamyar && ./login-rubika.sh</code><br>بعد از ورود، روبیکا خودش وصل می‌شود.</p>
+    </div>
+    <label class="check"><input type="checkbox" id="s-autoread"> هنگام باز کردن گفتگو، خوانده‌شده شود</label>
+    <div class="row"><button class="btn" id="s-close">بستن</button></div>
+  </div>
+</dialog>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const state = { status: {}, chats: new Map(), filter: 'all', q: '', open: null, messages: [] };
+const P = { whatsapp: { name: 'واتس‌اپ', cls: 'wa-bg', short: 'W' }, rubika: { name: 'روبیکا', cls: 'rb-bg', short: 'R' } };
+const STATUS_FA = { online: 'وصل', connecting: 'در حال اتصال...', reconnecting: 'اتصال دوباره...', need_pair: 'نیاز به اتصال', need_login: 'نیاز به ورود', logged_out: 'خارج شده', error: 'خطا', off: 'خاموش' };
+let autoRead = true;
+try { autoRead = localStorage.getItem('autoread') !== '0'; } catch {}
+
+async function api(path, body) {
+  const opt = body ? { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Payamyar': '1' }, body: JSON.stringify(body) } : {};
+  const r = await fetch(path, opt);
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || 'خطا');
+  return j;
+}
+function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 2800); }
+const fa = (n) => Number(n).toLocaleString('fa-IR');
+function timeLabel(ts) {
+  if (!ts) return '';
+  const d = new Date(ts), now = new Date();
+  if (d.toDateString() === now.toDateString()) return d.toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' });
+  const y = new Date(now); y.setDate(now.getDate() - 1);
+  if (d.toDateString() === y.toDateString()) return 'دیروز';
+  return d.toLocaleDateString('fa-IR', { month: 'short', day: 'numeric' });
+}
+const initial = (name) => (String(name || '?').trim().replace(/^\+/, '')[0] || '?').toUpperCase();
+const ck = (p, id) => p + ':' + id;
+
+// ------------------------------------------------ وضعیت
+function renderStatus() {
+  const s = state.status;
+  for (const [p, id] of [['whatsapp', 'dot-wa'], ['rubika', 'dot-rb']]) {
+    const v = s[p] || 'off';
+    $('#' + id).className = 'dot ' + (v === 'online' ? 'online' : ['need_pair', 'need_login', 'logged_out', 'error'].includes(v) ? 'bad' : 'warn');
+  }
+  const lines = [];
+  if (['need_pair', 'logged_out'].includes(s.whatsapp)) lines.push('واتس‌اپ وصل نیست: از ⚙️ تنظیمات کد اتصال بگیرید.');
+  if (s.rubika === 'need_login') lines.push('روبیکا: یک بار در Termux بزنید <code>./login-rubika.sh</code>');
+  if (s.rubika === 'error' && s.rubikaDetail) lines.push('روبیکا: ' + escapeHtml(s.rubikaDetail));
+  $('#banner').innerHTML = lines.join('<br>');
+  $('#banner').classList.toggle('show', lines.length > 0);
+
+  $('#s-wa-status').textContent = 'وضعیت: ' + (STATUS_FA[s.whatsapp] || s.whatsapp || '') + (s.whatsappDetail ? ' — ' + s.whatsappDetail : '');
+  $('#s-rb-status').textContent = 'وضعیت: ' + (STATUS_FA[s.rubika] || s.rubika || '') + (s.rubikaDetail ? ' — ' + s.rubikaDetail : '');
+  const waOn = s.whatsapp === 'online';
+  $('#s-wa-pair').style.display = waOn ? 'none' : '';
+  $('#s-wa-online').style.display = waOn ? '' : 'none';
+  if (waOn) $('#s-code-box').style.display = 'none';
+  $('#s-rb-help').style.display = s.rubika === 'online' ? 'none' : '';
+}
+function escapeHtml(t) { const d = document.createElement('div'); d.textContent = t; return d.innerHTML; }
+
+// ------------------------------------------------ فهرست گفتگوها
+function avatar(el, c) {
+  el.className = 'avatar ' + P[c.platform].cls;
+  el.textContent = initial(c.name);
+  const b = document.createElement('span');
+  b.className = 'badge-p ' + P[c.platform].cls;
+  b.textContent = P[c.platform].short;
+  el.append(b);
+}
+function renderList() {
+  const list = $('#list');
+  const q = state.q.trim().toLowerCase();
+  const chats = [...state.chats.values()]
+    .filter((c) => state.filter === 'all' || (state.filter === 'unread' ? c.unread > 0 : c.platform === state.filter))
+    .filter((c) => !q || (c.name || '').toLowerCase().includes(q) || (c.lastText || '').toLowerCase().includes(q) || (c.sub || '').includes(q))
+    .sort((a, b) => (b.lastTs || 0) - (a.lastTs || 0));
+  list.replaceChildren();
+  if (!chats.length) {
+    const e = document.createElement('div');
+    e.className = 'empty';
+    e.textContent = state.chats.size ? 'گفتگویی پیدا نشد.' : 'هنوز پیامی نیامده. وقتی واتس‌اپ و روبیکا وصل شوند، پیام‌ها اینجا نمایش داده می‌شوند.';
+    list.append(e);
+    return;
+  }
+  for (const c of chats.slice(0, 400)) {
+    const row = document.createElement('button');
+    row.className = 'chat-row';
+    row.onclick = () => openChat(c.platform, c.id);
+    const av = document.createElement('div'); avatar(av, c);
+    const main = document.createElement('div'); main.className = 'chat-main';
+    const top = document.createElement('div'); top.className = 'chat-top';
+    const name = document.createElement('span'); name.className = 'chat-name'; name.textContent = c.name || c.id;
+    const time = document.createElement('span'); time.className = 'chat-time'; time.textContent = timeLabel(c.lastTs);
+    top.append(name, time);
+    const bottom = document.createElement('div'); bottom.className = 'chat-bottom';
+    const last = document.createElement('span'); last.className = 'chat-last'; last.textContent = c.lastText || c.sub || '';
+    bottom.append(last);
+    if (c.unread > 0) { const u = document.createElement('span'); u.className = 'unread'; u.textContent = fa(c.unread); bottom.append(u); }
+    main.append(top, bottom);
+    row.append(av, main);
+    list.append(row);
+  }
+  const total = chats.reduce((s, c) => s + (c.unread || 0), 0);
+  document.title = total ? `(${fa(total)}) پیام‌یار` : 'پیام‌یار';
+}
+
+// ------------------------------------------------ گفتگو
+async function openChat(platform, id) {
+  const c = state.chats.get(ck(platform, id)) || { platform, id, name: id };
+  state.open = { platform, chat: id };
+  avatar($('#v-avatar'), c);
+  $('#v-name').textContent = c.name || id;
+  $('#v-sub').textContent = [P[platform].name, c.sub].filter(Boolean).join(' · ');
+  $('#view').classList.add('open');
+  history.pushState({ chat: true }, '');
+  $('#messages').replaceChildren();
+  try {
+    const { messages } = await api(`/api/messages?platform=${encodeURIComponent(platform)}&chat=${encodeURIComponent(id)}`);
+    if (!state.open || state.open.chat !== id) return;
+    state.messages = messages;
+    renderMessages();
+    if (autoRead && c.unread > 0) markRead();
+  } catch (e) { toast(e.message); }
+  $('#text').focus({ preventScroll: true });
+}
+function closeChat() { state.open = null; $('#view').classList.remove('open'); }
+function renderMessages() {
+  const box = $('#messages');
+  const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+  box.replaceChildren();
+  let lastDay = '';
+  for (const m of state.messages) {
+    const day = new Date(m.ts).toLocaleDateString('fa-IR', { weekday: 'long', month: 'long', day: 'numeric' });
+    if (day !== lastDay) { const d = document.createElement('div'); d.className = 'day'; d.textContent = day; box.append(d); lastDay = day; }
+    const b = document.createElement('div');
+    b.className = 'bubble' + (m.out ? ' out' : '');
+    if (m.fromName && !m.out) { const w = document.createElement('div'); w.className = 'who'; w.textContent = m.fromName; b.append(w); }
+    b.append(document.createTextNode(m.text));
+    const meta = document.createElement('div'); meta.className = 'meta';
+    meta.textContent = new Date(m.ts).toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' });
+    b.append(meta);
+    box.append(b);
+  }
+  if (atBottom || box.dataset.first !== '0') { box.scrollTop = box.scrollHeight; box.dataset.first = '0'; }
+}
+async function markRead() {
+  if (!state.open) return;
+  try { await api('/api/read', state.open); } catch (e) { toast(e.message); }
+}
+
+$('#composer').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const text = $('#text').value;
+  if (!text.trim() || !state.open) return;
+  $('#send').disabled = true;
+  try {
+    await api('/api/send', { ...state.open, text });
+    $('#text').value = ''; autosize();
+  } catch (err) { toast('ارسال نشد: ' + err.message); }
+  $('#send').disabled = false;
+  $('#text').focus();
+});
+function autosize() { const t = $('#text'); t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 140) + 'px'; }
+$('#text').addEventListener('input', autosize);
+$('#text').addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) $('#composer').requestSubmit(); });
+$('#back').onclick = () => history.back();
+window.addEventListener('popstate', () => { if (state.open) closeChat(); });
+$('#mark-read').onclick = async () => { await markRead(); toast('خوانده‌شده شد'); };
+
+// ------------------------------------------------ پیام جدید
+$('#new-msg').onclick = () => { $('#new-form').reset(); updateNewLabel(); $('#dlg-new').showModal(); };
+function updateNewLabel() {
+  const wa = $('#n-platform').value === 'whatsapp';
+  $('#n-to-label').textContent = wa ? 'شماره‌ی گیرنده' : 'نام کاربری روبیکا (مثل ‎@ali)';
+  $('#n-to').placeholder = wa ? '09121234567' : '@username';
+  $('#n-to').inputMode = wa ? 'tel' : 'text';
+}
+$('#n-platform').onchange = updateNewLabel;
+$('#new-form').addEventListener('submit', async (e) => {
+  if (e.submitter?.value !== 'send') return;
+  e.preventDefault();
+  const platform = $('#n-platform').value;
+  $('#n-send').disabled = true;
+  try {
+    const r = await api('/api/send', { platform, to: $('#n-to').value.trim(), text: $('#n-text').value });
+    $('#dlg-new').close();
+    toast('ارسال شد');
+    setTimeout(() => openChat(platform, r.chat), 200);
+  } catch (err) { toast('ارسال نشد: ' + err.message); }
+  $('#n-send').disabled = false;
+});
+
+// ------------------------------------------------ تنظیمات
+$('#open-settings').onclick = () => { renderStatus(); $('#s-autoread').checked = autoRead; $('#dlg-settings').showModal(); };
+$('#s-close').onclick = () => $('#dlg-settings').close();
+$('#s-autoread').onchange = (e) => { autoRead = e.target.checked; try { localStorage.setItem('autoread', autoRead ? '1' : '0'); } catch {} };
+$('#s-pair').onclick = async () => {
+  const btn = $('#s-pair'); btn.disabled = true; btn.textContent = 'صبر کنید...';
+  try {
+    const { code } = await api('/api/wa/pair', { phone: $('#s-phone').value });
+    $('#s-code').textContent = code;
+    $('#s-code-box').style.display = '';
+  } catch (e) { toast(e.message); }
+  btn.disabled = false; btn.textContent = 'گرفتن کد اتصال';
+};
+$('#s-logout').onclick = async () => {
+  if (!confirm('از واتس‌اپ خارج شود؟ برای اتصال دوباره باید کد جدید بگیرید.')) return;
+  try { await api('/api/wa/logout', {}); toast('خارج شد'); } catch (e) { toast(e.message); }
+};
+
+// ------------------------------------------------ فیلتر و جستجو
+document.querySelectorAll('.tab').forEach((t) => t.onclick = () => {
+  document.querySelectorAll('.tab').forEach((x) => x.setAttribute('aria-selected', x === t));
+  state.filter = t.dataset.f; renderList();
+});
+$('#search').addEventListener('input', (e) => { state.q = e.target.value; renderList(); });
+
+// ------------------------------------------------ داده‌ها و رویدادهای زنده
+async function loadState() {
+  const s = await api('/api/state');
+  state.status = s.status;
+  state.chats = new Map(s.chats.map((c) => [ck(c.platform, c.id), c]));
+  renderStatus(); renderList();
+}
+let listTimer;
+const scheduleList = () => { clearTimeout(listTimer); listTimer = setTimeout(renderList, 120); };
+function connectEvents() {
+  const es = new EventSource('/api/events');
+  es.onmessage = (e) => {
+    const ev = JSON.parse(e.data);
+    if (ev.type === 'status') { state.status = ev.status; renderStatus(); }
+    if (ev.type === 'reload') loadState();
+    if (ev.type === 'chat' || ev.type === 'message') {
+      state.chats.set(ck(ev.chat.platform, ev.chat.id), ev.chat);
+      scheduleList();
+    }
+    if (ev.type === 'message' && state.open && state.open.platform === ev.platform && state.open.chat === ev.chat.id) {
+      if (!state.messages.some((m) => m.id === ev.message.id)) {
+        state.messages.push(ev.message);
+        state.messages.sort((a, b) => a.ts - b.ts);
+        renderMessages();
+      }
+      if (!ev.message.out && autoRead && document.visibilityState === 'visible') markRead();
+    }
+  };
+  es.onerror = () => { es.close(); setTimeout(() => { connectEvents(); loadState().catch(() => {}); }, 3000); };
+}
+loadState().catch(() => toast('سرور در دسترس نیست. آیا ./start.sh در Termux در حال اجراست؟'));
+connectEvents();
+</script>
+</body>
+</html>

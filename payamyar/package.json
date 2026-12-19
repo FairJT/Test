@@ -1,0 +1,19 @@
+{
+  "name": "payamyar",
+  "version": "1.0.0",
+  "description": "پنل محلی خواندن و ارسال پیام واتس‌اپ و روبیکا روی Termux",
+  "type": "module",
+  "main": "server.js",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "demo": "PAYAMYAR_FAKE=1 node server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@whiskeysockets/baileys": "7.2.4",
+    "pino": "^9.6.0"
+  }
+}
