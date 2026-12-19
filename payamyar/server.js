@@ -79,10 +79,10 @@ function addMessage(platform, chatId, msg, { unread = false, chatName, sub, sile
   return true;
 }
 
-// اعلان اندروید با برنامه‌ی Termux:API (اختیاری). با PAYAMYAR_NOTIFY=0 خاموش می‌شود.
+// اعلان اندروید با برنامه‌ی Termux:API (اختیاری). با PAYAMYAR_NOTIFY=1 روشن می‌شود.
 let canNotify = null;
 function notify(platform, chat, m) {
-  if (FAKE || process.env.PAYAMYAR_NOTIFY === '0') return;
+  if (FAKE || process.env.PAYAMYAR_NOTIFY !== '1') return;   // پیش‌فرض خاموش
   if (canNotify === null) {
     canNotify = (process.env.PATH || '').split(':').some((d) => d && fs.existsSync(path.join(d, 'termux-notification')));
   }
@@ -202,9 +202,16 @@ if (FAKE) {
   const { createFake } = await import('./fake.js');
   ({ wa, rubika } = createFake({ addMessage, setStatus, store, keyOf }));
 } else {
-  const { createWhatsApp } = await import('./wa.js');
-  wa = createWhatsApp({ dataDir: DATA, addMessage, upsertChat, setStatus, store, keyOf, broadcast, publicChat, log });
+  if (process.env.PAYAMYAR_WHATSAPP === '1') {
+    const { createWhatsApp } = await import('./wa.js');
+    wa = createWhatsApp({ dataDir: DATA, addMessage, upsertChat, setStatus, store, keyOf, broadcast, publicChat, log });
+  }
   rubika = createRubika();
+}
+// قیمت‌ها از روبیکا خوانده می‌شوند؛ واتس‌اپ فقط با PAYAMYAR_WHATSAPP=1 روشن می‌شود
+if (process.env.PAYAMYAR_WHATSAPP !== '1') {
+  const off = async () => { throw new Error('واتس‌اپ خاموش است (برای روشن کردن: PAYAMYAR_WHATSAPP=1 ./start.sh)'); };
+  wa = { start: () => setStatus('whatsapp', 'disabled'), send: off, markRead: off, pair: off, logout: off };
 }
 wa.start();
 rubika.start();
@@ -369,7 +376,7 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, '127.0.0.1', () => {
-  log(`پیام‌یار آماده است: http://127.0.0.1:${PORT}${FAKE ? '  (حالت نمایشی)' : ''}`);
+  log(`داشبورد قیمت آماده است: http://127.0.0.1:${PORT}${FAKE ? '  (حالت نمایشی)' : ''}`);
 });
 
 function shutdown() {
