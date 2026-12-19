@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { computePrices, parsePrices } from './prices.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const DATA = path.join(ROOT, 'data');
@@ -19,6 +20,22 @@ const log = (...a) => console.log(new Date().toLocaleTimeString('fa-IR'), ...a);
 const STORE_FILE = path.join(DATA, 'store.json');
 const store = { chats: {}, messages: {} };
 try { Object.assign(store, JSON.parse(fs.readFileSync(STORE_FILE, 'utf8'))); } catch {}
+// تنظیمات: گروه‌هایی که قیمت از آن‌ها خوانده می‌شود (کلید مثل rubika:g0...)
+const CONFIG_FILE = path.join(DATA, 'config.json');
+const config = { priceGroups: null };
+try { Object.assign(config, JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8'))); } catch {}
+const saveConfig = () => fs.writeFileSync(CONFIG_FILE, JSON.stringify(config, null, 1));
+// تا وقتی کاربر خودش گروه انتخاب نکرده، این نام‌ها پیشنهاد می‌شوند
+const DEFAULT_GROUP_NAMES = (process.env.PAYAMYAR_PRICE_GROUPS || 'طبرستان,منجمد و تازه').split(',').map((x) => x.trim()).filter(Boolean);
+const isGroupChat = (c) => c.platform === 'whatsapp' ? c.id.endsWith('@g.us') : /^[gc]0/.test(c.id);
+function priceGroups() {
+  if (Array.isArray(config.priceGroups)) return config.priceGroups.filter((k) => store.chats[k]);
+  const norm = (t) => String(t || '').replace(/[يى]/g, 'ی').replace(/ك/g, 'ک').replace(/\u200c/g, ' ');
+  return Object.entries(store.chats)
+    .filter(([, c]) => isGroupChat(c) && DEFAULT_GROUP_NAMES.some((n) => norm(c.name).includes(norm(n))))
+    .map(([k]) => k);
+}
+
 let saveTimer = null;
 function save() {
   clearTimeout(saveTimer);
@@ -58,6 +75,7 @@ function addMessage(platform, chatId, msg, { unread = false, chatName, sub, sile
   save();
   if (!silent) broadcast({ type: 'message', platform, chat: publicChat(c), message: publicMsg(m) });
   if (unread && !silent) notify(platform, c, m);
+  if (!silent && priceGroups().includes(k) && parsePrices(m.text).length) broadcast({ type: 'prices' });
   return true;
 }
 
@@ -131,7 +149,7 @@ function createRubika() {
   function onEvent(ev) {
     switch (ev.type) {
       case 'status':
-        if (ev.status === 'online') retry = 2000;
+        if (ev.status === 'online') { retry = 2000; setTimeout(fetchPriceHistory, 3000); }
         setStatus('rubika', ev.status, ev.detail || '');
         break;
       case 'chat':
@@ -190,6 +208,16 @@ if (FAKE) {
 }
 wa.start();
 rubika.start();
+
+// پیام‌های قبلیِ گروه‌های قیمت در روبیکا را می‌گیرد تا قیمت‌های امروز کامل باشد
+async function fetchPriceHistory() {
+  for (const k of priceGroups()) {
+    const c = store.chats[k];
+    if (c?.platform !== 'rubika') continue;
+    await rubika.history(c.id).catch(() => {});
+  }
+  broadcast({ type: 'prices' });
+}
 
 function markReadLocal(platform, chat) {
   const k = keyOf(platform, chat);
@@ -262,6 +290,26 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === '/api/wa/pair' && req.method === 'POST') {
       const { phone } = await readBody(req);
       return json(res, 200, { code: await wa.pair(phone) });
+    }
+    if (url.pathname === '/api/prices') {
+      const groups = priceGroups();
+      const days = computePrices({ store, keyOf, groups, days: Number(url.searchParams.get('days')) || 14 });
+      return json(res, 200, { groups: groups.map((k) => publicChat(store.chats[k])), days });
+    }
+    if (url.pathname === '/api/price-groups') {
+      if (req.method === 'POST') {
+        const { groups } = await readBody(req);
+        if (!Array.isArray(groups)) return json(res, 400, { error: 'groups لازم است' });
+        config.priceGroups = groups.filter((k) => typeof k === 'string' && store.chats[k]);
+        saveConfig();
+        fetchPriceHistory().catch(() => {});
+        return json(res, 200, { ok: true });
+      }
+      const selected = new Set(priceGroups());
+      const all = Object.entries(store.chats).filter(([, c]) => isGroupChat(c))
+        .map(([k, c]) => ({ key: k, ...publicChat(c), selected: selected.has(k) }))
+        .sort((a, b) => b.selected - a.selected || b.lastTs - a.lastTs);
+      return json(res, 200, { groups: all, custom: Array.isArray(config.priceGroups) });
     }
     if (url.pathname === '/api/wa/logout' && req.method === 'POST') {
       await wa.logout();

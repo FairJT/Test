@@ -116,6 +116,44 @@
   .toast.show { opacity: 1; }
   .banner { margin: 10px 16px 0; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--warn) 14%, transparent); font-size: 13px; display: none; }
   .banner.show { display: block; }
+
+  /* بخش اصلی: پیام‌ها / قیمت‌ها */
+  .modes { display: flex; border-bottom: 1px solid var(--line); }
+  .mode { flex: 1; border: 0; background: transparent; padding: 11px 0 9px; font-weight: 600; color: var(--muted); border-bottom: 3px solid transparent; }
+  .mode[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); }
+  .pane { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+  .pane[hidden] { display: none; }
+  .days { display: flex; gap: 6px; overflow-x: auto; padding: 10px 16px 0; scrollbar-width: none; }
+  .days::-webkit-scrollbar { display: none; }
+  .chip { flex: none; border: 1px solid var(--line); background: transparent; border-radius: 99px; padding: 5px 14px; font-size: 14px; white-space: nowrap; }
+  .chip[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+  .price-bar { display: flex; gap: 8px; align-items: center; padding: 10px 16px; border-bottom: 1px solid var(--line); font-size: 13px; color: var(--muted); flex-wrap: wrap; }
+  .price-bar .grow { flex: 1; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .seg button { border: 0; background: transparent; padding: 5px 12px; font-size: 13px; }
+  .seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+  .price-card { border-bottom: 1px solid var(--line); }
+  .price-head { display: flex; width: 100%; gap: 12px; align-items: center; padding: 12px 16px; border: 0; background: transparent; text-align: right; }
+  .price-head:active { background: var(--bg); }
+  .p-name { font-weight: 700; }
+  .p-var { display: inline-block; font-size: 11px; font-weight: 600; padding: 0 8px; border-radius: 99px; margin-inline-start: 6px; vertical-align: 2px; background: var(--bg); color: var(--muted); border: 1px solid var(--line); }
+  .p-var.frozen { color: #2563eb; border-color: color-mix(in srgb, #2563eb 40%, transparent); }
+  .p-var.fresh { color: var(--wa); border-color: color-mix(in srgb, var(--wa) 40%, transparent); }
+  .p-who { font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .p-price { flex: none; text-align: left; }
+  .p-price b { font-size: 19px; font-variant-numeric: tabular-nums; }
+  .p-price small { display: block; font-size: 11px; color: var(--muted); }
+  .offers { display: none; padding: 0 16px 12px; }
+  .price-card.open .offers { display: block; }
+  .offer { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; width: 100%; padding: 8px 10px; border: 0; border-radius: 10px; background: var(--bg); text-align: right; margin-top: 6px; }
+  .offer.best { outline: 2px solid var(--accent); }
+  .offer .o-price { font-weight: 700; font-variant-numeric: tabular-nums; text-align: left; }
+  .offer .o-who { font-size: 13px; }
+  .offer .o-line { grid-column: 1 / -1; font-size: 12px; color: var(--muted); white-space: pre-wrap; }
+  .group-list { max-height: 50vh; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
+  .group-list label { display: flex; gap: 10px; align-items: center; padding: 8px 6px; border-radius: 10px; font-size: 14px; }
+  .group-list label:active { background: var(--bg); }
+  .group-list small { color: var(--muted); }
 </style>
 </head>
 <body>
@@ -131,6 +169,11 @@
     </button>
   </header>
   <div class="banner" id="banner"></div>
+  <div class="modes" role="tablist">
+    <button class="mode" role="tab" data-mode="messages" aria-selected="true">پیام‌ها</button>
+    <button class="mode" role="tab" data-mode="prices" aria-selected="false">قیمت‌ها</button>
+  </div>
+  <div class="pane" id="pane-messages">
   <div class="toolbar">
     <div class="tabs" role="tablist">
       <button class="tab" role="tab" data-f="all" aria-selected="true">همه</button>
@@ -141,6 +184,17 @@
     <input class="search" id="search" type="search" placeholder="جستجوی نام یا متن...">
   </div>
   <div class="list" id="list"></div>
+  </div>
+  <div class="pane" id="pane-prices" hidden>
+    <div class="days" id="days"></div>
+    <div class="price-bar">
+      <span>ترتیب:</span>
+      <span class="seg"><button data-sort="item" aria-pressed="true">قطعه</button><button data-sort="price" aria-pressed="false">ارزان‌ترین</button></span>
+      <span class="grow"></span>
+      <button class="btn" id="choose-groups" style="padding:5px 12px;font-size:13px">گروه‌ها</button>
+    </div>
+    <div class="list" id="price-list"></div>
+  </div>
 </div>
 
 <button class="fab" id="new-msg" aria-label="پیام جدید">
@@ -184,6 +238,15 @@
       <button class="btn primary" id="n-send" value="send">ارسال</button>
     </div>
   </form>
+</dialog>
+
+<dialog id="dlg-groups">
+  <div class="dlg">
+    <h2>گروه‌های قیمت</h2>
+    <p>قیمت فقط از پیام‌های این گروه‌ها خوانده می‌شود.</p>
+    <div class="group-list" id="group-list"></div>
+    <div class="row"><button class="btn" id="g-cancel">انصراف</button><button class="btn primary" id="g-save">ذخیره</button></div>
+  </div>
 </dialog>
 
 <dialog id="dlg-settings">
@@ -439,7 +502,8 @@ function connectEvents() {
   es.onmessage = (e) => {
     const ev = JSON.parse(e.data);
     if (ev.type === 'status') { state.status = ev.status; renderStatus(); }
-    if (ev.type === 'reload') loadState();
+    if (ev.type === 'reload') { loadState(); schedulePrices(); }
+    if (ev.type === 'prices') schedulePrices();
     if (ev.type === 'chat' || ev.type === 'message') {
       state.chats.set(ck(ev.chat.platform, ev.chat.id), ev.chat);
       scheduleList();
@@ -455,6 +519,118 @@ function connectEvents() {
   };
   es.onerror = () => { es.close(); setTimeout(() => { connectEvents(); loadState().catch(() => {}); }, 3000); };
 }
+
+// ------------------------------------------------ قیمت‌ها
+const prices = { data: null, day: null, sort: 'item', open: new Set() };
+const toman = (v) => Number(v).toLocaleString('fa-IR');
+const clock = (ts) => new Date(ts).toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Tehran' });
+function dayLabel(key) {
+  const d = new Date(key + 'T12:00:00+03:30');
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tehran' }).format(new Date());
+  const yest = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tehran' }).format(new Date(Date.now() - 86400000));
+  const dd = d.toLocaleDateString('fa-IR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Asia/Tehran' });
+  return key === today ? 'امروز · ' + dd : key === yest ? 'دیروز · ' + dd : dd;
+}
+async function loadPrices() {
+  try { prices.data = await api('/api/prices'); } catch (e) { toast(e.message); return; }
+  const days = prices.data.days.map((d) => d.day);
+  if (!days.includes(prices.day)) prices.day = days[0] || null;
+  renderPrices();
+}
+function renderPrices() {
+  const data = prices.data;
+  if (!data) return;
+  $('#choose-groups').textContent = `گروه‌ها (${fa(data.groups.length)})`;
+  const days = $('#days'); days.replaceChildren();
+  for (const d of data.days) {
+    const b = document.createElement('button');
+    b.className = 'chip'; b.textContent = dayLabel(d.day);
+    b.setAttribute('aria-pressed', d.day === prices.day);
+    b.onclick = () => { prices.day = d.day; renderPrices(); };
+    days.append(b);
+  }
+  const list = $('#price-list'); list.replaceChildren();
+  const empty = (text, withBtn) => {
+    const e = document.createElement('div'); e.className = 'empty'; e.textContent = text;
+    if (withBtn) { const b = document.createElement('button'); b.className = 'btn primary'; b.style.marginTop = '12px'; b.textContent = 'انتخاب گروه‌ها'; b.onclick = openGroups; e.append(document.createElement('br'), b); }
+    list.append(e);
+  };
+  if (!data.groups.length) return empty('هنوز گروهی برای خواندن قیمت انتخاب نشده.', true);
+  const day = data.days.find((d) => d.day === prices.day);
+  if (!day) return empty('در این گروه‌ها هنوز پیامی با قیمت مرغ پیدا نشد. پیام‌های تازه خودکار اضافه می‌شوند.');
+  const items = [...day.items];
+  if (prices.sort === 'price') items.sort((a, b) => a.best.price - b.best.price);
+  for (const it of items) {
+    const card = document.createElement('div');
+    card.className = 'price-card' + (prices.open.has(it.key) ? ' open' : '');
+    const head = document.createElement('button'); head.className = 'price-head';
+    const main = document.createElement('div'); main.className = 'chat-main';
+    const nm = document.createElement('div'); nm.className = 'p-name'; nm.textContent = it.item;
+    if (it.variant) { const v = document.createElement('span'); v.className = 'p-var ' + (it.variant === 'منجمد' ? 'frozen' : 'fresh'); v.textContent = it.variant; nm.append(v); }
+    const who = document.createElement('div'); who.className = 'p-who';
+    who.textContent = [it.best.chatName, it.best.fromName, clock(it.best.ts)].filter(Boolean).join(' · ');
+    main.append(nm, who);
+    const pr = document.createElement('div'); pr.className = 'p-price';
+    const pb = document.createElement('b'); pb.textContent = toman(it.best.price);
+    const ps = document.createElement('small'); ps.textContent = it.offers.length > 1 ? `تومان · ${fa(it.offers.length)} قیمت` : 'تومان';
+    pr.append(pb, ps);
+    head.append(main, pr);
+    head.onclick = () => { prices.open.has(it.key) ? prices.open.delete(it.key) : prices.open.add(it.key); card.classList.toggle('open'); };
+    const offers = document.createElement('div'); offers.className = 'offers';
+    it.offers.forEach((o, i) => {
+      const ob = document.createElement('button'); ob.className = 'offer' + (i === 0 ? ' best' : '');
+      const w = document.createElement('span'); w.className = 'o-who'; w.textContent = [o.chatName, o.fromName, clock(o.ts)].filter(Boolean).join(' · ');
+      const p = document.createElement('span'); p.className = 'o-price'; p.textContent = toman(o.price);
+      const l = document.createElement('span'); l.className = 'o-line'; l.textContent = o.line;
+      ob.append(w, p, l);
+      ob.onclick = () => openChat(o.platform, o.chat);
+      offers.append(ob);
+    });
+    card.append(head, offers);
+    list.append(card);
+  }
+}
+document.querySelectorAll('[data-sort]').forEach((b) => b.onclick = () => {
+  prices.sort = b.dataset.sort;
+  document.querySelectorAll('[data-sort]').forEach((x) => x.setAttribute('aria-pressed', x === b));
+  renderPrices();
+});
+async function openGroups() {
+  let r;
+  try { r = await api('/api/price-groups'); } catch (e) { return toast(e.message); }
+  const box = $('#group-list'); box.replaceChildren();
+  if (!r.groups.length) { const p = document.createElement('p'); p.textContent = 'هنوز گروهی پیدا نشده. صبر کنید تا واتس‌اپ و روبیکا وصل شوند و پیام‌های گروه‌ها برسد.'; box.append(p); }
+  for (const g of r.groups) {
+    const l = document.createElement('label');
+    const c = document.createElement('input'); c.type = 'checkbox'; c.value = g.key; c.checked = g.selected;
+    const t = document.createElement('span'); t.textContent = g.name + ' ';
+    const sm = document.createElement('small'); sm.textContent = '(' + P[g.platform].name + ')';
+    t.append(sm); l.append(c, t); box.append(l);
+  }
+  $('#dlg-groups').showModal();
+}
+$('#choose-groups').onclick = openGroups;
+$('#g-cancel').onclick = () => $('#dlg-groups').close();
+$('#g-save').onclick = async () => {
+  const groups = [...document.querySelectorAll('#group-list input:checked')].map((c) => c.value);
+  try { await api('/api/price-groups', { groups }); $('#dlg-groups').close(); toast('ذخیره شد'); loadPrices(); } catch (e) { toast(e.message); }
+};
+let mode = 'messages';
+try { mode = localStorage.getItem('mode') || 'messages'; } catch {}
+function setMode(m) {
+  mode = m;
+  document.querySelectorAll('.mode').forEach((b) => b.setAttribute('aria-selected', b.dataset.mode === m));
+  $('#pane-messages').hidden = m !== 'messages';
+  $('#pane-prices').hidden = m !== 'prices';
+  $('#new-msg').style.display = m === 'messages' ? '' : 'none';
+  try { localStorage.setItem('mode', m); } catch {}
+  if (m === 'prices') loadPrices();
+}
+document.querySelectorAll('.mode').forEach((b) => b.onclick = () => setMode(b.dataset.mode));
+let pricesTimer;
+const schedulePrices = () => { if (mode !== 'prices') return; clearTimeout(pricesTimer); pricesTimer = setTimeout(loadPrices, 800); };
+setMode(mode);
+
 loadState().catch(() => toast('سرور در دسترس نیست. آیا ./start.sh در Termux در حال اجراست؟'));
 connectEvents();
 </script>
