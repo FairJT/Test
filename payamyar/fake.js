@@ -6,14 +6,28 @@ const SAMPLE = [
   ['rubika', 'g0DemoGroupGuidAAAAAAAAAAAAAAAA', 'گروه همکاران', ['گزارش هفتگی آماده‌ست', 'ممنون']],
 ];
 
-// گروه‌های قیمت نمایشی: [پیام‌رسان، شناسه، نام، فرستنده، پیام دیروز، پیام امروز]
+// گروه‌های قیمت نمایشی: [پیام‌رسان، شناسه، نام گروه، [فروشنده، پیام دیروز، پیام امروز]...]
 const PRICE_GROUPS = [
-  ['rubika', 'g0DemoTabarestanAAAAAAAAAAAAAAA', 'طبرستان', 'پخش طبرستان', 'قیمت امروز\nمرغ کامل ۱۲۸\nفیله سینه ۲۲۵\nران ۱۴۸\nبال ۹۶', 'قیمت امروز 🐔\nمرغ کامل ۱۲۶٬۰۰۰\nفیله سینه ۲۲۰\nسینه با استخوان ۱۷۵\nران ۱۴۵\nبال و کتف ۹۵\nسنگدان ۱۱۰'],
-  ['whatsapp', '120363111111@g.us', 'پخش مرغ شمال', 'رضا', 'مرغ گرم ۱۳۰\nران ۱۵۰\nبال ۹۴', 'مرغ گرم ۱۲۹ تا ۱۳۱\nفیله ۲۱۸\nران ۱۴۹\nبال ۹۸'],
-  ['rubika', 'g0DemoMorghAmolAAAAAAAAAAAAAAAA', 'مرغ آمل', '', 'سینه ۱۸۰\nران ۱۴۶', 'سینه بی استخوان ۲۲۳ هزار\nران ۱۴۲\nجگر ۸۵'],
-  ['whatsapp', '120363222222@g.us', 'بازار مرغ ساری', 'حسین', 'مرغ کامل ۱۲۷\nبال ۹۲', 'مرغ کامل 125,000 تومان\nبال 99'],
-  ['rubika', 'g0DemoPakhshAAAAAAAAAAAAAAAAAAA', 'پخش پروتئین', '', 'ران بی استخوان ۲۱۰', 'ران بی استخوان ۲۰۵\nفیله سینه ۲۲۸\nگردن ۴۵'],
-  ['rubika', 'g0DemoMonjamedAAAAAAAAAAAAAAAAA', 'منجمد و تازه', '', '❄️ منجمد\nمرغ کامل ۱۰۵\nران ۱۲۰', '❄️ منجمد ❄️\nمرغ کامل ۱۰۲\nسینه با استخوان ۱۵۵\nران ۱۱۸\nبال ۸۰\n\n🔥 تازه\nمرغ گرم ۱۲۷'],
+  ['rubika', 'g0DemoTabarestanAAAAAAAAAAAAAAA', 'طبرستان', [
+    ['پخش طبرستان', 'مرغ گرم ۱۲۸ موجودی ۲۰ تن\nشنیسل سینه ۲۲۵\nران ۱۴۸\nبارگیری ساری', 'قیمت امروز 🐔\nمرغ گرم ۱۲۶٬۰۰۰ موجودی ۲۵ تن\nشنیسل سینه ۲۲۰\nسینه با استخوان ۱۷۵\nران ۱۴۵\nبال و کتف ۹۵\nسنگدان ۱۱۰\nبارگیری ساری'],
+    ['مرغ گلستان', 'ران ۱۴۶ | ۱۰ تن | بارگیری گرگان', 'ران ۱۴۳ | ۱۲ تن | بارگیری گرگان\nشنیسل ۲۱۹'],
+  ]],
+  ['rubika', 'g0DemoBazarAAAAAAAAAAAAAAAAAAAA', 'بازار مرغ شمال', [
+    ['رضا', 'مرغ گرم ۱۳۰\nران ۱۵۰', 'مرغ گرم ۱۲۹ تا ۱۳۱\nفیله ۲۸۰\nران ۱۴۹\nبال ۹۸'],
+    ['حسین', 'اکبر جوجه ۸۸', 'اکبر جوجه ۸۶ موجودی ۵ تن بارگیری قائمشهر\nمرغ مادر ۶۲'],
+  ]],
+  ['rubika', 'g0DemoAmolAAAAAAAAAAAAAAAAAAAAA', 'مرغ آمل', [
+    ['پخش آمل', 'شنیسل سینه ۲۲۸', 'سینه بی استخوان ۲۲۳ هزار\nموجودی ۳ تن\nمحل بارگیری: آمل'],
+  ]],
+  ['rubika', 'g0DemoTehranAAAAAAAAAAAAAAAAAAA', 'پخش پروتئین تهران', [
+    ['کیمیا پروتئین', 'جگر ۸۸\nدل ۷۰', 'جگر ۸۵\nدل ۷۲\nخرده و خمیر ۴۲\nسنگدان ۱۰۸\nبارگیری تهران'],
+  ]],
+  ['rubika', 'g0DemoSariAAAAAAAAAAAAAAAAAAAAA', 'کشتارگاه‌های ساری', [
+    ['کشتارگاه نمونه', 'مرغ گرم ۱۲۷ موجودی ۴۰ تن', 'مرغ گرم 125,000 تومان موجودی ۳۰ تن\nبال و کتف ۹۹\nتحویل درب کشتارگاه ساری'],
+  ]],
+  ['rubika', 'g0DemoMonjamedAAAAAAAAAAAAAAAAA', 'منجمد و تازه', [
+    ['سردخانه البرز', '❄️ منجمد\nمرغ ۱۰۵\nران ۱۲۰', '❄️ منجمد ❄️\nمرغ ۱۰۲ موجودی ۶۰ تن\nسینه با استخوان ۱۵۵\nران ۱۱۸\n\n🔥 تازه\nمرغ ۱۲۷\nبارگیری کرج'],
+  ]],
 ];
 
 export function createFake({ addMessage, setStatus }) {
@@ -26,10 +40,16 @@ export function createFake({ addMessage, setStatus }) {
   };
   const seedPrices = (platform) => {
     const today = new Date(); today.setHours(9, 0, 0, 0);
-    PRICE_GROUPS.filter((g) => g[0] === platform).forEach(([p, id, name, from, yest, tod], i) => {
-      addMessage(p, id, { id: `py-${id}`, text: yest, fromName: from, ts: today.getTime() - 86400000 + i * 600000 }, { chatName: name, sub: 'گروه' });
-      addMessage(p, id, { id: `pt-${id}`, text: tod, fromName: from, ts: Math.min(Date.now() - 60000, today.getTime() + i * 600000) }, { unread: true, chatName: name, sub: 'گروه' });
-    });
+    let n = 0;
+    for (const [p, id, name, sellersList] of PRICE_GROUPS) {
+      if (p !== platform) continue;
+      sellersList.forEach(([seller, yest, tod], j) => {
+        n++;
+        const from = `u0demo${n}`;
+        addMessage(p, id, { id: `py-${id}-${j}`, from, fromName: seller, text: yest, ts: today.getTime() - 86400000 + n * 420000 }, { chatName: name, sub: 'گروه' });
+        addMessage(p, id, { id: `pt-${id}-${j}`, from, fromName: seller, text: tod, ts: Math.min(Date.now() - 60000, today.getTime() + n * 420000) }, { unread: true, chatName: name, sub: 'گروه' });
+      });
+    }
   };
   const make = (platform) => ({
     start() {

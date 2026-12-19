@@ -1,30 +1,37 @@
-// قیمت‌ها: پیام‌های گروه‌های انتخاب‌شده را می‌خواند، قیمت مرغ و قطعات را پیدا می‌کند
-// و برای هر روز و هر قطعه، کمترین قیمت را جدا حساب می‌کند.
+// قیمت‌ها، مثل «داشبورد مرغ و قطعات»: هر پیامِ گروه‌های انتخابی که قیمت دارد یک «اعلام» است.
+// هر اعلام: محصول، قیمت (هزار تومان برای هر کیلو، همان‌طور که در آگهی نوشته شده)،
+// موجودی (تن، اگر گفته شده) و محل بارگیری (اگر گفته شده).
+// «بهترین» یعنی ارزان‌ترین پیشنهاد؛ برای هر روز جدا حساب می‌شود.
+
+// فهرست محصول‌ها، به همان ترتیبِ برنامه
+export const PRODUCTS = [
+  'مرغ گرم', 'مرغ منجمد', 'اکبر جوجه', 'مرغ مادر', 'شنیسل سینه', 'سینه با استخوان',
+  'ران', 'بال و کتف', 'فیله', 'سنگدان', 'جگر', 'دل', 'خرده و خمیر',
+];
 
 // کلمه‌ی کامل: جاوااسکریپت \b را برای حروف فارسی نمی‌فهمد.
-const B = '(?:^|[\\s:،؛\\-–(/])', E = '(?=$|[\\s:،؛\\-–)/.\\d])';
-const W = (src) => new RegExp(B + '(?:' + src + ')' + E);
+const B = '(?:^|[\\s:،؛\\-–(/*•▪🔸🔹✅👈])', E = '(?=$|[\\s:،؛\\-–)/.\\d*])';
+const W = (src) => new RegExp(B + '(?:' + src + ')' + E, 'u');
 
-// ترتیب مهم است: عبارت‌های دقیق‌تر اول می‌آیند (مثلاً «سینه بی استخوان» قبل از «سینه»).
+// ترتیب تشخیص: عبارت‌های دقیق‌تر اول (مثلاً «سینه بی استخوان» قبل از «سینه»، «دل و جگر» قبل از «دل»).
 // متن قبلاً normalize شده: «ي/ك» یکسان و نیم‌فاصله به فاصله تبدیل شده است.
-export const ITEMS = [
-  { name: 'مرغ زنده', re: W('مرغ\\s*زنده|زنده') },
-  { name: 'فیله مینیون', re: W('فیله\\s*مینیون|مینیون') },
-  { name: 'فیله سینه', re: W('فیله\\s*سینه|سینه\\s*(?:بی|بدون)\\s*استخوان|فیله|شنیسل') },
-  { name: 'سینه با استخوان', re: W('سینه(?:\\s*(?:با|کامل)\\s*استخوان|\\s*کامل)?') },
-  { name: 'ران بی‌استخوان', re: W('ران\\s*(?:بی|بدون)\\s*استخوان|گوشت\\s*ران') },
-  { name: 'ران', re: W('ران(?:\\s*(?:کامل|با\\s*کمر|مرغ))?|مچ\\s*ران|ساق') },
-  { name: 'بال', re: W('بال(?:\\s*(?:و\\s*کتف|کامل|ساده))?|کتف') },
-  { name: 'سنگدان', re: W('سنگدان') },
-  { name: 'جگر', re: W('جگر|دل\\s*و\\s*جگر') },
-  { name: 'پا', re: W('پاچه|پنجه|پا') },
-  { name: 'گردن', re: W('گردن') },
-  { name: 'کمر', re: W('کمر|لاشه\\s*بی\\s*ران') },
-  { name: 'مرغ کامل', re: W('مرغ(?:\\s*(?:کامل|گرم|تازه|منجمد|بسته\\s*بندی|فله|درجه\\s*\\S+))?|لاشه') },
+const MATCHERS = [
+  ['اکبر جوجه', W('اکبر\\s*جوجه|جوجه\\s*اکبر')],
+  ['مرغ مادر', W('مرغ\\s*مادر|مادر')],
+  ['شنیسل سینه', W('شنیسل(?:\\s*سینه)?|سینه\\s*(?:بی|بدون)\\s*استخوان')],
+  ['فیله', W('فیله(?:\\s*(?:مرغ|سینه))?|مینیون')],
+  ['سینه با استخوان', W('سینه(?:\\s*(?:با|کامل)\\s*استخوان|\\s*کامل|\\s*مرغ)?')],
+  ['ران', W('ران(?:\\s*(?:کامل|مرغ|با\\s*کمر|(?:بی|بدون)\\s*استخوان))?|مچ\\s*ران|ساق')],
+  ['بال و کتف', W('بال(?:\\s*و\\s*کتف|\\s*کامل|\\s*ساده)?|کتف')],
+  ['سنگدان', W('سنگدان')],
+  ['جگر', W('دل\\s*و\\s*جگر|جگر')],
+  ['دل', W('دل')],
+  ['خرده و خمیر', W('خرده(?:\\s*و\\s*خمیر|\\s*مرغ)?|خمیر(?:\\s*مرغ)?|گوشت\\s*چرخ')],
+  ['مرغ منجمد', W('مرغ\\s*منجمد')],   // «منجمد» تنها، عنوانِ بخش است
+  ['مرغ گرم', W('مرغ(?:\\s*(?:گرم|تازه|کامل|بسته\\s*بندی|فله|درجه\\s*\\S+))?|لاشه')],
 ];
 
 const FA = '۰۱۲۳۴۵۶۷۸۹', AR = '٠١٢٣٤٥٦٧٨٩';
-
 export function normalize(s) {
   return String(s || '')
     .replace(/[۰-۹]/g, (d) => FA.indexOf(d))
@@ -32,119 +39,194 @@ export function normalize(s) {
     .replace(/[يى]/g, 'ی').replace(/ك/g, 'ک').replace(/[ۀة]/g, 'ه')
     .replace(/[\u200c\u200f\u200e\u0640]/g, ' ')        // نیم‌فاصله، علامت‌های جهت، کشیده
     .replace(/[\u064B-\u0652]/g, '')                     // اعراب
-    .replace(/(\d)[٬,،'](?=\d{3}\b)/g, '$1')              // جداکننده‌ی هزارگان
-    .replace(/(\d)\.(?=\d{3}\b)/g, '$1')                 // 125.000
+    .replace(/(\d)٫(\d)/g, '$1.$2')                      // ممیز فارسی
+    .replace(/(\d)[٬,،'](?=\d{3}(?!\d))/g, '$1')          // جداکننده‌ی هزارگان
+    .replace(/(\d)\.(?=\d{3}(?!\d))/g, '$1')             // 125.000
     .replace(/[ \t]+/g, ' ')
     .trim();
 }
+const norm = (s) => normalize(s).toLowerCase();
 
-// عددهای یک خط را با واحدشان برمی‌گرداند و مقدارها و وزن‌ها را کنار می‌گذارد.
-function numbersIn(line) {
+const QTY_UNITS = /^(تن|کیلویی|کیلو|کیلوگرم|گرمی|گرم|عدد|کارتن|بسته|درصد|%|روز|روزه|ساعت|سال|ماه|دستگاه|ماشین)$/;
+
+// عددهای یک خط با واحدشان
+function tokens(line) {
+  const clean = line
+    .replace(/\d{2,4}\/\d{1,2}\/\d{1,2}/g, ' ')          // تاریخ ۱۴۰۵/۹/۲۸
+    .replace(/\d{1,2}:\d{2}/g, ' ');                       // ساعت
   const out = [];
-  const re = /(\d+(?:\/\d+)?)\s*(هزار\s*تومان|هزارتومان|هزار|تومان|تومن|ت(?=\s|$)|ریال|کیلویی|کیلو|کیلوگرم|گرمی|گرم|عدد|کارتن|بسته|درصد|%|تن)?/g;
+  const re = /(\d+(?:[./]\d+)?)\s*(هزار\s*تومان|هزارتومان|هزار|تومان|تومن|ت(?=\s|$)|ریال|تن(?=\s|$|[،,.])|کیلویی|کیلوگرم|کیلو|گرمی|گرم|عدد|کارتن|بسته|درصد|%|روزه|روز|ساعت|سال|ماه|دستگاه|ماشین)?/g;
   let m;
-  while ((m = re.exec(line))) {
+  while ((m = re.exec(clean))) {
     const raw = m[1];
     const unit = (m[2] || '').replace(/\s/g, '');
-    if (/^(کیلویی|کیلو|کیلوگرم|گرمی|گرم|عدد|کارتن|بسته|درصد|%|تن)$/.test(unit)) continue;   // مقدار/وزن، نه قیمت
-    if (/^0\d{9,}/.test(raw) || raw.length >= 10) continue;                                  // شماره تلفن
-    const before = line.slice(Math.max(0, m.index - 6), m.index);
-    if (/(سایز|سایر|وزن|کد|شماره)\s*$/.test(before)) continue;
-    let v = parseFloat(raw.replace('/', '.'));
-    if (unit === 'ریال') v = v / 10;
-    else if (unit.startsWith('هزار')) v = v * 1000;
-    else if (v < 1000) v = v * 1000;          // «۲۲۰» در پیام قیمت یعنی ۲۲۰ هزار تومان
-    out.push({ v: Math.round(v), index: m.index, end: m.index + m[0].length });
+    const before = clean.slice(Math.max(0, m.index - 12), m.index);
+    out.push({ raw, unit, before, value: parseFloat(raw.replace('/', '.')), index: m.index, end: m.index + m[0].length, clean });
   }
   return out;
 }
 
-const MIN_PRICE = 10_000, MAX_PRICE = 10_000_000;   // تومان برای هر کیلو
+const PRICE_MIN = 5, PRICE_MAX = 2000;   // هزار تومان برای هر کیلو
 
-// قیمت یک خط: آخرین عدد معتبر؛ برای بازه (۲۱۵ تا ۲۲۰ یا 215-220) کمترینِ بازه.
-function priceOf(line) {
-  const nums = numbersIn(line).filter((n) => n.v >= MIN_PRICE && n.v <= MAX_PRICE);
-  if (!nums.length) return null;
-  const last = nums[nums.length - 1];
-  const prev = nums[nums.length - 2];
-  if (prev && /^\s*(-|–|تا|الی|\/)\s*$/.test(line.slice(prev.end, last.index))) return Math.min(prev.v, last.v);
-  return last.v;
+// قیمت یک خط به هزار تومان؛ آخرین عدد معتبر، و در بازه عدد کمتر
+function priceIn(line) {
+  const prices = [];
+  for (const t of tokens(line)) {
+    if (QTY_UNITS.test(t.unit)) continue;
+    if (/^0\d{6,}/.test(t.raw) || t.raw.replace(/\D/g, '').length >= 8) continue;      // تلفن
+    if (/(موجودی|ظرفیت|سایز|وزن|کد|شماره|تعداد|تولید|کشتار|بار)\s*[:：]?\s*$/.test(t.before)) continue;
+    let k;
+    if (t.unit === 'ریال') k = t.value / 10000;
+    else if (t.unit.startsWith('هزار')) k = t.value;
+    else k = t.value >= 1000 ? t.value / 1000 : t.value;   // «۱۴۵» یعنی ۱۴۵ هزار؛ «۱۴۵۰۰۰» یعنی همان
+    if (k >= PRICE_MIN && k <= PRICE_MAX) prices.push({ k: Math.round(k * 10) / 10, ...t });
+  }
+  if (!prices.length) return null;
+  const last = prices[prices.length - 1], prev = prices[prices.length - 2];
+  // بازه: «۲۱۵ تا ۲۲۰» یا «215-220» → عدد کمتر
+  if (prev && /^\s*(-|–|تا|الی|\/)\s*$/.test(last.clean.slice(prev.end, last.index))) return Math.min(prev.k, last.k);
+  return last.k;
 }
 
-function itemOf(line) {
-  for (const it of ITEMS) if (it.re.test(line)) return it.name;
+// موجودی به تن: «۲۰ تن»، «موجودی ۱۵»، «۵۰۰۰ کیلو»
+function stockIn(line) {
+  for (const t of tokens(line)) {
+    if (t.unit === 'تن') return t.value;
+    if (/^(کیلو|کیلوگرم)$/.test(t.unit) && t.value >= 100) return Math.round(t.value / 100) / 10;
+    if (!t.unit && /(موجودی|ظرفیت|بار)\s*[:：]?\s*$/.test(t.before) && t.value > 0 && t.value <= 500) return t.value;
+  }
   return null;
 }
 
-const variantOf = (s) => (/منجمد|یخ\s*زده|فریز/.test(s) ? 'منجمد' : /تازه|مرغ\s*گرم/.test(s) ? 'تازه' : '');
+// محل بارگیری: «بارگیری تهران»، «محل بارگیری: قم»، «تحویل درب کشتارگاه بابل»
+const LOC_RE = /(?:محل\s*بارگیری|بارگیری|بار\s*گیری|محل\s*تحویل|تحویل(?:\s*درب)?|ارسال\s*از|بار\s*از)\s*[:：\-]?\s*(?:از\s+|در\s+)?([^\n\d،,.:؛()*]{2,40})/;
+function locationIn(text) {
+  const m = text.match(LOC_RE);
+  if (!m) return '';
+  return m[1].split(/\s+(?=موجودی|قیمت|تماس|جهت|هر\s|نقد|تن(?:\s|$))/)[0].replace(/[\s\-–]+$/, '').trim();
+}
 
-// «تازه» حالت عادی مرغ است؛ فقط «منجمد» جدا نشان داده می‌شود.
-const fix = (v) => (v === 'منجمد' ? 'منجمد' : '');
+const isFrozenCtx = (s) => /منجمد|یخ\s*زده|فریز/.test(s);
+const isFreshCtx = (s) => /تازه|گرم/.test(s);
 
-// متن یک پیام → فهرست قیمت‌ها: [{ item, variant, price, line }]
-export function parsePrices(text) {
-  const lines = normalize(text).split(/\n+/).map((l) => l.trim()).filter(Boolean);
-  const results = [];
-  let header = '';         // «منجمد» یا «تازه» که در عنوان پیام آمده و برای خط‌های بعد هم صدق می‌کند
-  let pending = null;      // قطعه‌ای که قیمتش در خط بعد آمده
+function productOf(line, frozen) {
+  for (const [name, re] of MATCHERS) {
+    if (re.test(line)) return name === 'مرغ گرم' && (frozen || isFrozenCtx(line)) ? 'مرغ منجمد' : name;
+  }
+  return null;
+}
+
+// متن یک پیام → اعلام‌ها: [{ product, price, stock, location, line }]
+export function parseAnnouncements(text) {
+  const all = normalize(text);
+  const lines = all.split(/\n+/).map((l) => l.trim()).filter(Boolean);
+  const msgLocation = locationIn(all);
+  const found = [];
+  let frozen = false;      // «منجمد» در عنوانِ بخشی از پیام
+  let pending = null;      // محصولی که قیمتش در خط بعد آمده
   for (const line of lines) {
-    const item = itemOf(line);
-    const price = priceOf(line);
-    const v = variantOf(line);
-    if (!item && !price && v) { header = v; continue; }
-    if (item && price) {
-      results.push({ item, variant: fix(v || header), price, line });
+    const product = productOf(line, frozen);
+    const price = priceIn(line);
+    if (!product && price == null) {
+      if (isFrozenCtx(line)) frozen = true; else if (isFreshCtx(line)) frozen = false;
+      if (pending && stockIn(line) != null) pending.stock = stockIn(line);
+      continue;
+    }
+    if (product && price != null) {
+      found.push({ product, price, stock: stockIn(line), location: locationIn(line), line });
       pending = null;
-    } else if (item) {
-      pending = { item, variant: fix(v || header), line };
-    } else if (price && pending) {
-      results.push({ ...pending, price, line: pending.line + ' ' + line });
+    } else if (product) {
+      pending = { product, stock: stockIn(line), location: locationIn(line), line };
+    } else if (pending) {
+      found.push({ ...pending, price, stock: pending.stock ?? stockIn(line), line: pending.line + ' ' + line });
       pending = null;
     }
   }
-  return results;
+  // موجودیِ کل پیام فقط وقتی به محصول نسبت داده می‌شود که پیام یک محصول داشته باشد
+  const msgStock = found.length === 1 ? (lines.map(stockIn).find((s) => s != null) ?? null) : null;
+  for (const f of found) {
+    if (f.stock == null) f.stock = msgStock;
+    if (!f.location) f.location = msgLocation;
+  }
+  return found;
 }
 
 // کلید روز به وقت تهران، مثل 2026-12-19
 const dayFmt = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tehran', year: 'numeric', month: '2-digit', day: '2-digit' });
 export const dayKey = (ts) => dayFmt.format(new Date(ts));
+const startOfDay = (ts) => Date.parse(dayKey(ts) + 'T00:00:00+03:30');
 
-const ORDER = ITEMS.map((i) => i.name);
-
-// همه‌ی پیام‌های گروه‌های انتخابی → روزها، هر روز با بهترین قیمت هر قطعه.
-export function computePrices({ store, keyOf, groups, days = 14 }) {
-  const byDay = new Map();
-  const since = Date.now() - days * 86400000;
+// همه‌ی اعلام‌های گروه‌های انتخابی در N روز اخیر (N=1 یعنی فقط امروز)، از جدید به قدیم
+export function collectOffers({ store, groups, days = 30, now = Date.now() }) {
+  const since = startOfDay(now) - (days - 1) * 86400000;
+  const offers = [];
   for (const gk of groups) {
     const chat = store.chats[gk];
     if (!chat) continue;
     for (const m of store.messages[gk] || []) {
-      if (m.ts < since || !m.text) continue;
-      for (const p of parsePrices(m.text)) {
-        const d = dayKey(m.ts);
-        const key = p.item + (p.variant ? ' · ' + p.variant : '');
-        if (!byDay.has(d)) byDay.set(d, new Map());
-        const items = byDay.get(d);
-        if (!items.has(key)) items.set(key, { item: p.item, variant: p.variant, key, offers: [] });
-        items.get(key).offers.push({
-          price: p.price, line: p.line, ts: m.ts, msgId: m.id,
-          platform: chat.platform, chat: chat.id, chatName: chat.name, fromName: m.fromName || '',
+      if (m.ts < since || !m.text || m.out) continue;
+      for (const a of parseAnnouncements(m.text)) {
+        offers.push({
+          ...a, ts: m.ts, day: dayKey(m.ts), msgId: m.id,
+          platform: chat.platform, chat: chat.id, chatName: chat.name,
+          seller: m.fromName || chat.name, sellerKey: `${gk}|${m.from || chat.id}`,
         });
       }
     }
   }
-  return [...byDay.entries()]
+  return offers.sort((a, b) => b.ts - a.ts);
+}
+
+function applyFilters(offers, { product, minStock = 0, location = '', onlyStock = false }) {
+  const loc = norm(location).trim();
+  return offers.filter((o) =>
+    (!product || o.product === product) &&
+    (!onlyStock || o.stock != null) &&
+    (!(minStock > 0) || (o.stock != null && o.stock >= minStock)) &&
+    (!loc || norm(o.location).includes(loc)));
+}
+
+// بهترین قیمت‌ها: برای هر روز جدا، از ارزان به گران.
+// «هر فروشنده یک بار»: از هر فروشنده در هر روز فقط آخرین اعلامش برای آن محصول.
+export function bestByDay(offers, filters = {}) {
+  const days = new Map();
+  for (const o of applyFilters(offers, filters)) {
+    if (!days.has(o.day)) days.set(o.day, []);
+    days.get(o.day).push(o);
+  }
+  return [...days.entries()]
     .sort((a, b) => (a[0] < b[0] ? 1 : -1))
-    .map(([day, items]) => ({
-      day,
-      items: [...items.values()]
-        .map((it) => {
-          // از هر فروشنده فقط آخرین قیمتِ آن روز حساب شود (قیمت‌ها در طول روز عوض می‌شوند)
-          const latest = new Map();
-          for (const o of it.offers.sort((a, b) => a.ts - b.ts)) latest.set(`${o.chat}|${o.fromName}`, o);
-          const offers = [...latest.values()].sort((a, b) => a.price - b.price || a.ts - b.ts);
-          return { item: it.item, variant: it.variant, key: it.key, best: offers[0], offers };
-        })
-        .sort((a, b) => ORDER.indexOf(a.item) - ORDER.indexOf(b.item) || a.variant.localeCompare(b.variant, 'fa')),
-    }));
+    .map(([day, items]) => {
+      let rows = items;
+      if (filters.oncePerSeller !== false) {
+        const latest = new Map();
+        for (const o of items) {           // items از جدید به قدیم است
+          const k = o.sellerKey + '|' + o.product;
+          if (!latest.has(k)) latest.set(k, o);
+        }
+        rows = [...latest.values()];
+      }
+      rows = [...rows].sort((a, b) => a.price - b.price || b.ts - a.ts);
+      return { day, count: items.length, best: rows[0], offers: rows };
+    });
+}
+
+// همه‌ی قیمت‌ها: همه‌ی اعلام‌ها، جدیدترین یا ارزان‌ترین اول
+export function allPrices(offers, filters = {}, sort = 'new') {
+  const list = applyFilters(offers, filters);
+  return sort === 'price' ? [...list].sort((a, b) => a.price - b.price || b.ts - a.ts) : list;
+}
+
+// اعلام‌کننده‌ها: هر فروشنده با تعداد اعلام، آخرین زمان و آخرین قیمتِ هر محصول
+export function sellers(offers) {
+  const map = new Map();
+  for (const o of offers) {                // از جدید به قدیم
+    if (!map.has(o.sellerKey)) map.set(o.sellerKey, { seller: o.seller, chatName: o.chatName, platform: o.platform, chat: o.chat, count: 0, lastTs: o.ts, latest: {} });
+    const s = map.get(o.sellerKey);
+    s.count++;
+    if (!s.latest[o.product]) s.latest[o.product] = { price: o.price, ts: o.ts, stock: o.stock, location: o.location };
+  }
+  return [...map.values()]
+    .map((s) => ({ ...s, latest: PRODUCTS.filter((p) => s.latest[p]).map((p) => ({ product: p, ...s.latest[p] })) }))
+    .sort((a, b) => b.lastTs - a.lastTs);
 }

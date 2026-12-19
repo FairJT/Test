@@ -83,6 +83,7 @@ class Bridge:
         self.names = {}  # guid -> name
         self.my_guid = None
         self.last_mid = {}  # guid -> آخرین message_id، برای گرفتن تاریخچه
+        self.authors = {}   # guid فرستنده -> نام
         self._refreshing = None
 
     async def refresh_chats(self):
@@ -120,6 +121,22 @@ class Bridge:
                     self._refreshing = None
         return self.names.get(guid)
 
+    async def author_name(self, guid):
+        """نام فرستنده‌ی پیام در گروه (فروشنده)، با حافظه‌ی موقت."""
+        if not guid or not guid.startswith("u0"):
+            return ""
+        if guid in self.authors:
+            return self.authors[guid]
+        name = self.names.get(guid, "")
+        if not name:
+            try:
+                res = raw(await self.client.get_info(guid))
+                name = chat_name(res.get("user") or {})
+            except Exception:
+                name = ""
+        self.authors[guid] = name
+        return name
+
     def message_event(self, guid, msg, *, unread=False, history=False, name=None):
         text = message_text(msg)
         if text is None:
@@ -130,7 +147,7 @@ class Bridge:
         emit(type="message", chat=guid, chatName=name, unread=unread, history=history, message={
             "id": str(msg.get("message_id")),
             "from": author,
-            "fromName": self.names.get(author, "") if author != guid else "",
+            "fromName": (self.authors.get(author) or self.names.get(author, "")) if author != guid else "",
             "text": text,
             "ts": to_ms(msg.get("time")),
             "out": bool(self.my_guid and author == self.my_guid),
@@ -145,7 +162,10 @@ class Bridge:
         if not guid or not msg:
             return
         name = await self.name_of(guid)
-        out = bool(self.my_guid and msg.get("author_object_guid") == self.my_guid)
+        author = msg.get("author_object_guid") or ""
+        out = bool(self.my_guid and author == self.my_guid)
+        if author and author != guid:
+            await self.author_name(author)
         self.message_event(guid, msg, unread=not out, name=name)
 
     async def handle(self, cmd):
@@ -177,6 +197,8 @@ class Bridge:
             if not mid:
                 return {"count": 0}
             res = raw(await self.client.get_messages_interval(guid, mid))
+            for a in {m.get("author_object_guid") for m in res.get("messages", [])} - {guid, None, ""}:
+                await self.author_name(a)
             for m in res.get("messages", []):
                 self.message_event(guid, m, history=True)
             return {"count": len(res.get("messages", []))}

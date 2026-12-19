@@ -14,12 +14,18 @@
     --shadow: 0 1px 2px rgba(0,0,0,.06), 0 4px 16px rgba(0,0,0,.06);
   }
   @media (prefers-color-scheme: dark) {
-    :root {
+    :root:not([data-theme="light"]) {
       --bg: #0e1013; --panel: #171a1f; --text: #e8eaed; --muted: #9aa0a6; --line: #2a2f36;
       --accent: #2dd4bf; --accent-ink: #062b27;
       --wa: #4ade80; --rb: #a78bfa;
       --in: #1f242b; --out: #12352f; --shadow: none;
     }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0e1013; --panel: #171a1f; --text: #e8eaed; --muted: #9aa0a6; --line: #2a2f36;
+    --accent: #2dd4bf; --accent-ink: #062b27;
+    --wa: #4ade80; --rb: #a78bfa;
+    --in: #1f242b; --out: #12352f; --shadow: none;
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; }
@@ -122,7 +128,7 @@
   .mode { flex: 1; border: 0; background: transparent; padding: 11px 0 9px; font-weight: 600; color: var(--muted); border-bottom: 3px solid transparent; }
   .mode[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); }
   .pane { display: flex; flex-direction: column; flex: 1; min-height: 0; }
-  .pane[hidden] { display: none; }
+  .pane[hidden], .filters [hidden] { display: none !important; }
   .days { display: flex; gap: 6px; overflow-x: auto; padding: 10px 16px 0; scrollbar-width: none; }
   .days::-webkit-scrollbar { display: none; }
   .chip { flex: none; border: 1px solid var(--line); background: transparent; border-radius: 99px; padding: 5px 14px; font-size: 14px; white-space: nowrap; }
@@ -154,6 +160,36 @@
   .group-list label { display: flex; gap: 10px; align-items: center; padding: 8px 6px; border-radius: 10px; font-size: 14px; }
   .group-list label:active { background: var(--bg); }
   .group-list small { color: var(--muted); }
+  .dash-head { padding: 12px 16px 4px; }
+  .dash-head h2 { margin: 0 0 4px; font-size: 19px; }
+  .dash-meta { font-size: 12.5px; color: var(--muted); line-height: 1.9; }
+  .dash-actions { display: flex; gap: 8px; padding: 8px 16px 4px; flex-wrap: wrap; }
+  .dash-actions .btn { font-size: 13px; padding: 6px 12px; }
+  .ptabs { display: flex; gap: 4px; overflow-x: auto; padding: 0 12px; border-bottom: 1px solid var(--line); scrollbar-width: none; }
+  .ptabs::-webkit-scrollbar { display: none; }
+  .ptab { flex: none; border: 0; background: transparent; padding: 10px 10px 8px; font-weight: 600; color: var(--muted); border-bottom: 3px solid transparent; font-size: 14px; }
+  .ptab[aria-selected="true"] { color: var(--text); border-bottom-color: var(--warn); }
+  .filters { margin: 12px 16px; padding: 12px; border: 1px solid var(--line); border-radius: 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .filters .wide { grid-column: 1 / -1; }
+  .filters .field select, .filters .field input { width: 100%; }
+  .filters .check { font-size: 14px; }
+  .p-card { margin: 0 16px 12px; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  .p-card-head { display: flex; justify-content: space-between; align-items: baseline; padding: 10px 12px; background: var(--bg); }
+  .p-card-head b { font-size: 15px; }
+  .p-card-head small { color: var(--muted); font-size: 12px; }
+  .p-row { display: grid; grid-template-columns: 1fr auto; gap: 1px 10px; width: 100%; padding: 9px 12px; border: 0; border-top: 1px solid var(--line); background: transparent; text-align: right; }
+  .p-row:active { background: var(--bg); }
+  .p-row.best { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+  .p-row .r-price { font-weight: 800; font-size: 17px; font-variant-numeric: tabular-nums; text-align: left; }
+  .p-row .r-seller { font-weight: 600; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .p-row .r-meta { grid-column: 1 / -1; font-size: 12px; color: var(--muted); }
+  .p-row .r-line { grid-column: 1 / -1; font-size: 12px; color: var(--muted); white-space: pre-wrap; opacity: .85; }
+  .tag { display: inline-block; font-size: 11px; padding: 0 7px; border-radius: 99px; border: 1px solid var(--line); margin-inline-end: 4px; }
+  .tag.best { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .note { padding: 4px 16px 24px; font-size: 12.5px; color: var(--muted); line-height: 1.9; }
+  .seller-card .p-card-head { cursor: pointer; }
+  .prod-grid { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 12px; border-top: 1px solid var(--line); }
+  .prod-grid span { font-size: 12.5px; padding: 3px 9px; border-radius: 8px; background: var(--bg); }
 </style>
 </head>
 <body>
@@ -186,14 +222,35 @@
   <div class="list" id="list"></div>
   </div>
   <div class="pane" id="pane-prices" hidden>
-    <div class="days" id="days"></div>
-    <div class="price-bar">
-      <span>ترتیب:</span>
-      <span class="seg"><button data-sort="item" aria-pressed="true">قطعه</button><button data-sort="price" aria-pressed="false">ارزان‌ترین</button></span>
-      <span class="grow"></span>
-      <button class="btn" id="choose-groups" style="padding:5px 12px;font-size:13px">گروه‌ها</button>
+    <div class="list" id="price-scroll">
+      <div class="dash-head">
+        <h2>داشبورد مرغ و قطعات</h2>
+        <div class="dash-meta" id="dash-meta"></div>
+      </div>
+      <div class="dash-actions">
+        <button class="btn" id="p-refresh">⟳ به‌روزرسانی قیمت‌ها</button>
+        <button class="btn" id="p-theme">تغییر حالت روشن/تیره</button>
+        <button class="btn" id="choose-groups">گروه‌ها</button>
+      </div>
+      <div class="ptabs" role="tablist">
+        <button class="ptab" data-view="best" aria-selected="true">بهترین قیمت‌ها</button>
+        <button class="ptab" data-view="all" aria-selected="false">همه‌ی قیمت‌ها</button>
+        <button class="ptab" data-view="sellers" aria-selected="false">اعلام‌کننده‌ها</button>
+      </div>
+      <div class="filters" id="filters">
+        <label class="field" id="f-product-wrap">محصول<select id="f-product"></select></label>
+        <label class="field">بازه<select id="f-days">
+          <option value="1">امروز</option><option value="3" selected>۳ روز اخیر</option>
+          <option value="7">۷ روز اخیر</option><option value="30">۳۰ روز اخیر</option></select></label>
+        <label class="field wide f-best">حداقل موجودی (تن)<input id="f-stock" type="number" min="0" step="0.5" value="0" inputmode="decimal" dir="ltr" style="text-align:right"></label>
+        <label class="field wide f-best f-all">محل بارگیری<input id="f-loc" placeholder="مثلاً تهران"></label>
+        <label class="check wide f-best f-all"><input type="checkbox" id="f-onlystock"> فقط با موجودی اعلام‌شده</label>
+        <label class="check wide f-best"><input type="checkbox" id="f-once" checked> هر فروشنده یک بار</label>
+        <label class="field wide f-all">ترتیب<select id="f-sort"><option value="new">جدیدترین</option><option value="price">ارزان‌ترین</option></select></label>
+      </div>
+      <div id="price-list"></div>
+      <div class="note">قیمت‌ها به هزار تومان برای هر کیلو هستند، همان‌طور که توی آگهی‌ها نوشته شده. «بهترین» یعنی ارزان‌ترین پیشنهاد فروش در هر روزِ بازه‌ی انتخابی. آگهی‌ها ادعای فروشنده‌ها هستند؛ پیش از خرید، تاریخ تولید و بار را بررسی کنید.</div>
     </div>
-    <div class="list" id="price-list"></div>
   </div>
 </div>
 
@@ -520,81 +577,157 @@ function connectEvents() {
   es.onerror = () => { es.close(); setTimeout(() => { connectEvents(); loadState().catch(() => {}); }, 3000); };
 }
 
-// ------------------------------------------------ قیمت‌ها
-const prices = { data: null, day: null, sort: 'item', open: new Set() };
-const toman = (v) => Number(v).toLocaleString('fa-IR');
+// ------------------------------------------------ قیمت‌ها (داشبورد مرغ و قطعات)
+const prices = { view: 'best', data: null, products: [] };
+const PF = (() => { try { return JSON.parse(localStorage.getItem('pfilters') || '{}'); } catch { return {}; } })();
+const num = (v) => Number(v).toLocaleString('fa-IR', { maximumFractionDigits: 1 });
 const clock = (ts) => new Date(ts).toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Tehran' });
-function dayLabel(key) {
-  const d = new Date(key + 'T12:00:00+03:30');
-  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tehran' }).format(new Date());
-  const yest = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tehran' }).format(new Date(Date.now() - 86400000));
-  const dd = d.toLocaleDateString('fa-IR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Asia/Tehran' });
-  return key === today ? 'امروز · ' + dd : key === yest ? 'دیروز · ' + dd : dd;
+const jdate = (ts) => new Date(ts).toLocaleDateString('fa-IR', { year: 'numeric', month: 'numeric', day: 'numeric', timeZone: 'Asia/Tehran' });
+const gdate = (ts) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tehran' }).format(new Date(ts));
+function ago(ts) {
+  if (!ts) return 'هنوز نه';
+  const m = Math.round((Date.now() - ts) / 60000);
+  if (m < 1) return 'همین الان';
+  if (m < 60) return `${fa(m)} دقیقه پیش`;
+  const h = Math.round(m / 60);
+  return h < 24 ? `${fa(h)} ساعت پیش` : `${fa(Math.round(h / 24))} روز پیش`;
 }
+function dayLabel(key) {
+  const today = gdate(Date.now()), yest = gdate(Date.now() - 86400000);
+  const d = new Date(key + 'T12:00:00+03:30').toLocaleDateString('fa-IR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Asia/Tehran' });
+  return key === today ? 'امروز · ' + d : key === yest ? 'دیروز · ' + d : d;
+}
+function filters() {
+  return {
+    product: $('#f-product').value, days: $('#f-days').value, minStock: $('#f-stock').value || 0,
+    location: $('#f-loc').value.trim(), onlyStock: $('#f-onlystock').checked ? 1 : 0,
+    once: $('#f-once').checked ? 1 : 0, sort: $('#f-sort').value,
+  };
+}
+function saveFilters() { try { localStorage.setItem('pfilters', JSON.stringify(filters())); } catch {} }
 async function loadPrices() {
-  try { prices.data = await api('/api/prices'); } catch (e) { toast(e.message); return; }
-  const days = prices.data.days.map((d) => d.day);
-  if (!days.includes(prices.day)) prices.day = days[0] || null;
+  const f = filters();
+  const qs = new URLSearchParams({ view: prices.view, ...f });
+  let r;
+  try { r = await api('/api/prices?' + qs); } catch (e) { toast(e.message); return; }
+  prices.data = r;
+  if (!prices.products.length) {
+    prices.products = r.products;
+    const sel = $('#f-product');
+    sel.replaceChildren(new Option('همه‌ی محصول‌ها', ''), ...r.products.map((p) => new Option(p, p)));
+    sel.value = PF.product ?? 'شنیسل سینه';
+    return loadPrices();   // دوباره با محصول انتخاب‌شده
+  }
   renderPrices();
+}
+function renderMeta(r) {
+  const s = r.summary;
+  $('#dash-meta').innerHTML = '';
+  const lines = [
+    `به‌روزرسانی: ${jdate(s.now)} · ${clock(s.now)} · آخرین قیمت: ${s.lastPriceTs ? jdate(s.lastPriceTs) + ' · ' + clock(s.lastPriceTs) : '—'} · ${fa(s.count)} اعلام`,
+    `قیمت در ۳۰ روز اخیر · ${fa(s.count30)} اعلام از ${fa(s.sellers30)} فروشنده در ${fa(r.groups.length)} گروه`,
+    `آخرین بررسی خودکار: ${ago(s.lastCheck)}`,
+  ];
+  for (const l of lines) { const d = document.createElement('div'); d.textContent = l; $('#dash-meta').append(d); }
+  $('#choose-groups').textContent = `گروه‌ها (${fa(r.groups.length)})`;
+}
+function offerRow(o, best) {
+  const row = document.createElement('button');
+  row.className = 'p-row' + (best ? ' best' : '');
+  const seller = document.createElement('span'); seller.className = 'r-seller';
+  if (best) { const t = document.createElement('span'); t.className = 'tag best'; t.textContent = 'بهترین'; seller.append(t); }
+  seller.append(o.seller);
+  const price = document.createElement('span'); price.className = 'r-price'; price.textContent = num(o.price);
+  const meta = document.createElement('span'); meta.className = 'r-meta';
+  meta.textContent = [o.product, o.stock != null ? `موجودی ${num(o.stock)} تن` : '', o.location ? `بارگیری ${o.location}` : '',
+    o.seller !== o.chatName ? o.chatName : '', clock(o.ts)].filter(Boolean).join(' · ');
+  const line = document.createElement('span'); line.className = 'r-line'; line.textContent = o.line;
+  row.append(seller, price, meta, line);
+  row.onclick = () => openChat(o.platform, o.chat);
+  return row;
+}
+function card(title, small) {
+  const c = document.createElement('div'); c.className = 'p-card';
+  const h = document.createElement('div'); h.className = 'p-card-head';
+  const b = document.createElement('b'); b.textContent = title;
+  const sm = document.createElement('small'); sm.textContent = small;
+  h.append(b, sm); c.append(h);
+  return c;
+}
+function emptyCard(title, text, btn) {
+  const c = card(title, '۰ اعلام');
+  const p = document.createElement('div'); p.className = 'empty'; p.style.padding = '18px 12px'; p.textContent = text;
+  if (btn) { const b = document.createElement('button'); b.className = 'btn primary'; b.style.marginTop = '10px'; b.textContent = 'انتخاب گروه‌ها'; b.onclick = openGroups; p.append(document.createElement('br'), b); }
+  c.append(p);
+  return c;
 }
 function renderPrices() {
-  const data = prices.data;
-  if (!data) return;
-  $('#choose-groups').textContent = `گروه‌ها (${fa(data.groups.length)})`;
-  const days = $('#days'); days.replaceChildren();
-  for (const d of data.days) {
-    const b = document.createElement('button');
-    b.className = 'chip'; b.textContent = dayLabel(d.day);
-    b.setAttribute('aria-pressed', d.day === prices.day);
-    b.onclick = () => { prices.day = d.day; renderPrices(); };
-    days.append(b);
-  }
+  const r = prices.data;
+  if (!r) return;
+  renderMeta(r);
+  // هر فیلتر فقط در تبی که به کارش می‌آید دیده می‌شود
+  document.querySelectorAll('.f-best, .f-all').forEach((e) => {
+    e.hidden = !((e.classList.contains('f-best') && prices.view === 'best') || (e.classList.contains('f-all') && prices.view === 'all'));
+  });
+  $('#f-product-wrap').hidden = prices.view === 'sellers';
   const list = $('#price-list'); list.replaceChildren();
-  const empty = (text, withBtn) => {
-    const e = document.createElement('div'); e.className = 'empty'; e.textContent = text;
-    if (withBtn) { const b = document.createElement('button'); b.className = 'btn primary'; b.style.marginTop = '12px'; b.textContent = 'انتخاب گروه‌ها'; b.onclick = openGroups; e.append(document.createElement('br'), b); }
-    list.append(e);
-  };
-  if (!data.groups.length) return empty('هنوز گروهی برای خواندن قیمت انتخاب نشده.', true);
-  const day = data.days.find((d) => d.day === prices.day);
-  if (!day) return empty('در این گروه‌ها هنوز پیامی با قیمت مرغ پیدا نشد. پیام‌های تازه خودکار اضافه می‌شوند.');
-  const items = [...day.items];
-  if (prices.sort === 'price') items.sort((a, b) => a.best.price - b.best.price);
-  for (const it of items) {
-    const card = document.createElement('div');
-    card.className = 'price-card' + (prices.open.has(it.key) ? ' open' : '');
-    const head = document.createElement('button'); head.className = 'price-head';
-    const main = document.createElement('div'); main.className = 'chat-main';
-    const nm = document.createElement('div'); nm.className = 'p-name'; nm.textContent = it.item;
-    if (it.variant) { const v = document.createElement('span'); v.className = 'p-var ' + (it.variant === 'منجمد' ? 'frozen' : 'fresh'); v.textContent = it.variant; nm.append(v); }
-    const who = document.createElement('div'); who.className = 'p-who';
-    who.textContent = [it.best.chatName, it.best.fromName, clock(it.best.ts)].filter(Boolean).join(' · ');
-    main.append(nm, who);
-    const pr = document.createElement('div'); pr.className = 'p-price';
-    const pb = document.createElement('b'); pb.textContent = toman(it.best.price);
-    const ps = document.createElement('small'); ps.textContent = it.offers.length > 1 ? `تومان · ${fa(it.offers.length)} قیمت` : 'تومان';
-    pr.append(pb, ps);
-    head.append(main, pr);
-    head.onclick = () => { prices.open.has(it.key) ? prices.open.delete(it.key) : prices.open.add(it.key); card.classList.toggle('open'); };
-    const offers = document.createElement('div'); offers.className = 'offers';
-    it.offers.forEach((o, i) => {
-      const ob = document.createElement('button'); ob.className = 'offer' + (i === 0 ? ' best' : '');
-      const w = document.createElement('span'); w.className = 'o-who'; w.textContent = [o.chatName, o.fromName, clock(o.ts)].filter(Boolean).join(' · ');
-      const p = document.createElement('span'); p.className = 'o-price'; p.textContent = toman(o.price);
-      const l = document.createElement('span'); l.className = 'o-line'; l.textContent = o.line;
-      ob.append(w, p, l);
-      ob.onclick = () => openChat(o.platform, o.chat);
-      offers.append(ob);
-    });
-    card.append(head, offers);
-    list.append(card);
+  const product = $('#f-product').value;
+  if (!r.groups.length) return list.append(emptyCard(product || 'قیمت‌ها', 'هنوز گروهی برای خواندن قیمت انتخاب نشده.', true));
+
+  if (prices.view === 'best') {
+    if (!r.data.length) return list.append(emptyCard(product || 'همه‌ی محصول‌ها', 'در این بازه قیمتی اعلام نشده.'));
+    for (const d of r.data) {
+      const c = card((product || 'همه‌ی محصول‌ها') + ' · ' + dayLabel(d.day), `${fa(d.count)} اعلام`);
+      d.offers.forEach((o, i) => c.append(offerRow(o, i === 0)));
+      list.append(c);
+    }
+  } else if (prices.view === 'all') {
+    if (!r.data.length) return list.append(emptyCard(product || 'همه‌ی محصول‌ها', 'در این بازه قیمتی اعلام نشده.'));
+    const c = card(product || 'همه‌ی محصول‌ها', `${fa(r.data.length)} اعلام`);
+    for (const o of r.data) c.append(offerRow(o, false));
+    list.append(c);
+  } else {
+    if (!r.data.length) return list.append(emptyCard('اعلام‌کننده‌ها', 'در این بازه فروشنده‌ای قیمت اعلام نکرده.'));
+    for (const s of r.data) {
+      const c = card(s.seller, `${fa(s.count)} اعلام · ${s.seller !== s.chatName ? s.chatName + ' · ' : ''}${gdate(s.lastTs) === gdate(Date.now()) ? '' : timeLabel(s.lastTs) + ' '}${clock(s.lastTs)}`);
+      c.classList.add('seller-card');
+      c.querySelector('.p-card-head').onclick = () => openChat(s.platform, s.chat);
+      const g = document.createElement('div'); g.className = 'prod-grid';
+      for (const l of s.latest) { const t = document.createElement('span'); t.textContent = `${l.product}: ${num(l.price)}`; g.append(t); }
+      c.append(g);
+      list.append(c);
+    }
   }
 }
-document.querySelectorAll('[data-sort]').forEach((b) => b.onclick = () => {
-  prices.sort = b.dataset.sort;
-  document.querySelectorAll('[data-sort]').forEach((x) => x.setAttribute('aria-pressed', x === b));
-  renderPrices();
+document.querySelectorAll('.ptab').forEach((t) => t.onclick = () => {
+  prices.view = t.dataset.view;
+  document.querySelectorAll('.ptab').forEach((x) => x.setAttribute('aria-selected', x === t));
+  loadPrices();
 });
+for (const id of ['#f-product', '#f-days', '#f-onlystock', '#f-once', '#f-sort']) $(id).addEventListener('change', () => { saveFilters(); loadPrices(); });
+for (const id of ['#f-stock', '#f-loc']) $(id).addEventListener('input', () => { saveFilters(); clearTimeout(loadPrices.t); loadPrices.t = setTimeout(loadPrices, 400); });
+// فیلترهای ذخیره‌شده
+if (PF.days) $('#f-days').value = PF.days;
+if (PF.minStock) $('#f-stock').value = PF.minStock;
+if (PF.location) $('#f-loc').value = PF.location;
+if (PF.onlyStock !== undefined) $('#f-onlystock').checked = !!PF.onlyStock;
+if (PF.once !== undefined) $('#f-once').checked = !!PF.once;
+if (PF.sort) $('#f-sort').value = PF.sort;
+$('#p-refresh').onclick = async () => {
+  const b = $('#p-refresh'); b.disabled = true; b.textContent = 'در حال به‌روزرسانی...';
+  try { await api('/api/prices/refresh', {}); await loadPrices(); toast('قیمت‌ها به‌روز شد'); } catch (e) { toast(e.message); }
+  b.disabled = false; b.textContent = '⟳ به‌روزرسانی قیمت‌ها';
+};
+function applyTheme(t) {
+  if (t) document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme;
+}
+try { applyTheme(localStorage.getItem('theme')); } catch {}
+$('#p-theme').onclick = () => {
+  const dark = document.documentElement.dataset.theme ? document.documentElement.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  const t = dark ? 'light' : 'dark';
+  applyTheme(t);
+  try { localStorage.setItem('theme', t); } catch {}
+};
 async function openGroups() {
   let r;
   try { r = await api('/api/price-groups'); } catch (e) { return toast(e.message); }

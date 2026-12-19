@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { computePrices, parsePrices } from './prices.js';
+import { PRODUCTS, parseAnnouncements, collectOffers, bestByDay, allPrices, sellers } from './prices.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const DATA = path.join(ROOT, 'data');
@@ -75,7 +75,7 @@ function addMessage(platform, chatId, msg, { unread = false, chatName, sub, sile
   save();
   if (!silent) broadcast({ type: 'message', platform, chat: publicChat(c), message: publicMsg(m) });
   if (unread && !silent) notify(platform, c, m);
-  if (!silent && priceGroups().includes(k) && parsePrices(m.text).length) broadcast({ type: 'prices' });
+  if (!silent && priceGroups().includes(k) && parseAnnouncements(m.text).length) broadcast({ type: 'prices' });
   return true;
 }
 
@@ -209,8 +209,18 @@ if (FAKE) {
 wa.start();
 rubika.start();
 
+// اعلام در N روز اخیر هست؟ (N=1 یعنی امروز، به وقت تهران)
+const tehranDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tehran' });
+function collectOffersSince(o, days) {
+  const start = Date.parse(tehranDay.format(new Date()) + 'T00:00:00+03:30') - (days - 1) * 86400000;
+  return o.ts >= start;
+}
+
+const priceState = { lastCheck: 0 };
+setInterval(() => { if (status.rubika === 'online') fetchPriceHistory().catch(() => {}); }, 30 * 60000);
 // پیام‌های قبلیِ گروه‌های قیمت در روبیکا را می‌گیرد تا قیمت‌های امروز کامل باشد
 async function fetchPriceHistory() {
+  priceState.lastCheck = Date.now();
   for (const k of priceGroups()) {
     const c = store.chats[k];
     if (c?.platform !== 'rubika') continue;
@@ -292,9 +302,39 @@ const server = http.createServer(async (req, res) => {
       return json(res, 200, { code: await wa.pair(phone) });
     }
     if (url.pathname === '/api/prices') {
+      const q = url.searchParams;
+      const days = Math.min(Math.max(Number(q.get('days')) || 3, 1), 30);
       const groups = priceGroups();
-      const days = computePrices({ store, keyOf, groups, days: Number(url.searchParams.get('days')) || 14 });
-      return json(res, 200, { groups: groups.map((k) => publicChat(store.chats[k])), days });
+      const filters = {
+        product: q.get('product') || '',
+        minStock: Number(q.get('minStock')) || 0,
+        location: q.get('location') || '',
+        onlyStock: q.get('onlyStock') === '1',
+        oncePerSeller: q.get('once') !== '0',
+      };
+      const offers30 = collectOffers({ store, groups, days: 30 });
+      const offers = days === 30 ? offers30 : offers30.filter((o) => collectOffersSince(o, days));
+      const view = q.get('view') || 'best';
+      const data = view === 'all' ? allPrices(offers, filters, q.get('sort') || 'new').slice(0, 500)
+        : view === 'sellers' ? sellers(offers)
+        : bestByDay(offers, filters);
+      return json(res, 200, {
+        products: PRODUCTS,
+        groups: groups.map((k) => publicChat(store.chats[k])),
+        summary: {
+          now: Date.now(),
+          lastPriceTs: offers30[0]?.ts || 0,
+          count30: offers30.length,
+          sellers30: new Set(offers30.map((o) => o.sellerKey)).size,
+          count: offers.length,
+          lastCheck: priceState.lastCheck,
+        },
+        view, data,
+      });
+    }
+    if (url.pathname === '/api/prices/refresh' && req.method === 'POST') {
+      await fetchPriceHistory();
+      return json(res, 200, { ok: true, lastCheck: priceState.lastCheck });
     }
     if (url.pathname === '/api/price-groups') {
       if (req.method === 'POST') {
