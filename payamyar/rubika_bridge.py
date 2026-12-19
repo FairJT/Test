@@ -206,6 +206,18 @@ class NeedLogin(Exception):
     pass
 
 
+NET_HINT = (
+    "به سرور روبیکا (getdcmess.iranlms.ir) وصل نشد (زمان انتظار تمام شد). "
+    "اینترنت گوشی را بررسی کنید؛ اگر VPN روشن است یک بار خاموشش کنید و دوباره امتحان کنید. "
+    "برای آزمایش در Termux بزنید: curl -sI https://getdcmess.iranlms.ir/"
+)
+
+
+def is_network_error(e):
+    import rubpy.exceptions as rex
+    return isinstance(e, (rex.NetworkError, OSError, asyncio.TimeoutError)) or "Data Centers" in str(e)
+
+
 def _no_input(*_a, **_k):
     raise NeedLogin()
 
@@ -215,7 +227,7 @@ async def run(data):
 
     # در حالت run نباید چیزی از ترمینال بپرسد؛ اگر نشست منقضی شده بود، فقط خبر بدهد.
     builtins.input = _no_input
-    client = Client(name=os.path.join(data, "rubika"))
+    client = Client(name=os.path.join(data, "rubika"), timeout=60)
     bridge = Bridge(client)
     try:
         await client.start()
@@ -249,7 +261,7 @@ async def login(data):
     for f in (tmp + ".rp", tmp + ".rp-journal"):
         if os.path.exists(f):
             os.remove(f)
-    client = Client(name=tmp)
+    client = Client(name=tmp, timeout=60)
     await client.start()
     me = raw(await client.get_me())
     user = me.get("user") or {}
@@ -270,14 +282,20 @@ def main():
     os.makedirs(a.data, exist_ok=True)
     if a.mode == "login":
         sys.stdout = OUT  # در ورود، خروجی برای خود کاربر است
-        asyncio.run(login(a.data))
+        try:
+            asyncio.run(login(a.data))
+        except KeyboardInterrupt:
+            pass
+        except Exception as e:
+            print("\n✗ " + (NET_HINT if is_network_error(e) else f"ورود انجام نشد: {e or type(e).__name__}"))
+            sys.exit(1)
         return
     try:
         code = asyncio.run(run(a.data))
     except KeyboardInterrupt:
         code = 0
     except Exception as e:
-        emit(type="status", status="error", detail=str(e) or type(e).__name__)
+        emit(type="status", status="error", detail=NET_HINT if is_network_error(e) else (str(e) or type(e).__name__))
         code = 1
     sys.exit(code)
 
